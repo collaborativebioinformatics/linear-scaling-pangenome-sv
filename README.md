@@ -131,6 +131,7 @@ Full editable deck: [`slides/methods_results_slide.pptx`](slides/methods_results
 | Tier 3 | [docs/TIER3.md](docs/TIER3.md) | [pipeline/benchmark/tier3/](pipeline/benchmark/tier3/) | [docs/tier3.json](docs/tier3.json), `docs/tier3_path_revisits_*.tsv` |
 | Tier 4 | [docs/TIER4.md](docs/TIER4.md) | [pipeline/benchmark/tier4/](pipeline/benchmark/tier4/) | [docs/tier4_runs/](docs/tier4_runs/) |
 | Tier 5 (running) | Write-up after the runs finish. Question: does an extra cut between two paralogous copies that share a chunk help, beyond a cut of the same size placed away from any paralog? | [pipeline/benchmark/tier5/paralog_cuts.py](pipeline/benchmark/tier5/paralog_cuts.py); manifests `r17/r22.{sdsplit,ctrl}.tsv` in `pipeline/benchmark/tier4/manifests/`; stage `tier4-cuts` | `docs/tier4_runs/tier4_cuts_*.json`, [docs/tier5/](docs/tier5/) (paralog pairs) |
+| Frontier (running) | Do the released HPRC release 2 PGGB calls hold up in clinically important segmental duplications (22q11.2, 17q21.31, SMN1/2, 16p11.2, 7q11.23), and does calling each haplotype along its own graph path fix monolithic errors without a rebuild? Plan, clinical genes and gates in the write-up. | [docs/FRONTIER_PLAN.md](docs/FRONTIER_PLAN.md); E2 stage `frontier-e2`, E1 caller `pipeline/benchmark/frontier/` | `docs/frontier_runs/` |
 
 Each write-up lists the commands it was run with.
 
