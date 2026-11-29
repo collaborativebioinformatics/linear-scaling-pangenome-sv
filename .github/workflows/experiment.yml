@@ -11,7 +11,7 @@ on:
       stage:
         description: "What to run"
         type: choice
-        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2]
+        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b]
         default: tier4-hard
       reps:
         description: "Replicates (tier3-e1e2 only)"
@@ -25,7 +25,7 @@ on:
         options: [p90, p98, p95k79, p98k311]
         default: p90
       rep:
-        description: "Replicate label (tier4, frontier-e2)"
+        description: "Replicate label (tier4, frontier-e2, frontier-e1b)"
         default: "1"
       from_run:
         description: "Tier 4 only: re-summarize the res-* artifacts of this earlier run ID instead of building"
@@ -414,3 +414,113 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with: { name: "frontier-e2-rep${{ inputs.rep }}", path: "frontier_e2_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier E1b (docs/FRONTIER_E1.md)
+  # Path-walk calls (frontier/pathwalk_call.py) on HPRC release 2's released p98-k311 graph: the locus is cut
+  # out of the by-chromosome GFA (frontier/extract_locus.py), called, and scored with E2's truth and scoring.
+  e1b-truth:
+    if: inputs.stage == 'frontier-e1b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr5 chr17 chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22 r17 r5
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: e1b-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  e1b-call:
+    needs: e1b-truth
+    name: e1b ${{ matrix.locus }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        locus: [r22, r17, r5]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, L: "${{ matrix.locus }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM START _ < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ $L = r17 ] || HAPS="$HAPS HG002#1 HG002#2"   # GIAB v5.0q has no benchmark regions in 17q21.31
+          { echo "CHROM=$CHROM"; echo "HAPS=$HAPS"; echo "R=$W/res/$L"; } >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { name: e1b-truth, path: /home/runner/work4 }
+      - name: Cut the locus out of the released p98-k311 chromosome GFA (two streaming passes)
+        run: |
+          mkdir -p $R
+          U=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.$CHROM.gfa.zst
+          $PY pipeline/benchmark/frontier/extract_locus.py $L $U $R/locus.gfa --ref $W/ref/$CHROM.fa
+          ls -l $R/locus.gfa
+      - name: Protein-coding genes in the locus (Ensembl 112)
+        run: |
+          read -r _ START END < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 https://ftp.ensembl.org/pub/release-112/gtf/homo_sapiens/Homo_sapiens.GRCh38.112.chr.gtf.gz \
+            | zcat | awk -F'\t' -v c=${CHROM#chr} -v s=$START -v e=$END '$1==c && $3=="gene" && $9 ~ /gene_biotype "protein_coding"/ && $4-1 < e && $5 > s {
+                n=$9; sub(/.*gene_name "/, "", n); sub(/".*/, "", n); if (n == $9) { n=$9; sub(/.*gene_id "/, "", n); sub(/".*/, "", n) }
+                print "chr"$1"\t"$4-1"\t"$5"\t"n }' > $W/genes.bed
+          wc -l $W/genes.bed
+      - name: Path-walk calls (plain and --refill-ends) and score
+        run: |
+          for m in pathwalk pathwalk_refill; do
+            /usr/bin/time -v $PY pipeline/benchmark/frontier/pathwalk_call.py $R/locus.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log \
+              || { cat $R/$m.log; exit 1; }
+            grep -v '^\s' $R/$m.log | tail -12
+            $PY pipeline/benchmark/tier3/score_vs_truth.py $R/locus.gfa $R/truth_$m.json --score-vcf $R/$m.vcf \
+              --chrom $CHROM --region-start 0 --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L \
+              --haps $HAPS --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
+            $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_${m}_work $R/genes_$m.json
+            rm -rf $R/truth_${m}_work
+          done
+          rm -f $R/locus.gfa
+      - name: The released p98-k311 VCF, scored as E2 (vcfbub -l 0 -a 10000), for per-gene counts
+        run: |
+          U=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/vcfs/whole-genome/20250930_hprc25272.GRCh38.p98-k311.laced.vcf.gz
+          mkdir -p $W/vcf && $PY pipeline/benchmark/frontier/e2.py subset $U $L $W/vcf/$L.vcf
+          $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_released_a10k.json --vcf --chrom $CHROM --region-start 0 \
+            --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L --haps $HAPS --segdups $W/truth/segdups.bed \
+            --truvari /home/runner/venv/bin/truvari --bub "-l 0 -a 10000"
+          $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_released_a10k_work $R/genes_released_a10k.json
+          rm -rf $R/truth_released_a10k_work
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-e1b-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  e1b-summary:
+    needs: e1b-call
+    if: ${{ !cancelled() && inputs.stage == 'frontier-e1b' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "res-e1b-*", path: res, merge-multiple: true }
+      - name: Summary (released-VCF numbers from docs/frontier_runs/frontier_e2_rep1.json alongside)
+        run: |
+          OUT=frontier_e1b_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/extract_locus.py summarize res docs/frontier_runs/frontier_e2_rep1.json $OUT
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier E1b run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-e1b-rep${{ inputs.rep }}", path: "frontier_e1b_*.json", retention-days: 90 }
