@@ -682,7 +682,8 @@
        "f1": 0.2857
       }
      }
-    }
+    },
+    "revisits": null
    },
    "r17": {
     "subset": {
@@ -1209,7 +1210,8 @@
       }
      }
     },
-    "hg002_swapped_a10k": null
+    "hg002_swapped_a10k": null,
+    "revisits": null
    },
    "r22": {
     "subset": {
@@ -1865,7 +1867,8 @@
        "f1": 0.5769
       }
      }
-    }
+    },
+    "revisits": null
    },
    "r5": {
     "subset": {
@@ -2521,7 +2524,8 @@
        "f1": 0.0
       }
      }
-    }
+    },
+    "revisits": null
    },
    "r7": {
     "subset": {
@@ -3177,7 +3181,8 @@
        "f1": 0.7222
       }
      }
-    }
+    },
+    "revisits": null
    }
   },
   "p98-k311": {
@@ -3835,7 +3840,8 @@
        "f1": 0.4
       }
      }
-    }
+    },
+    "revisits": null
    },
    "r17": {
     "subset": {
@@ -4362,7 +4368,8 @@
       }
      }
     },
-    "hg002_swapped_a10k": null
+    "hg002_swapped_a10k": null,
+    "revisits": null
    },
    "r22": {
     "subset": {
@@ -5016,6 +5023,72 @@
        "tp_comp": 15,
        "fp": 9,
        "f1": 0.5882
+      }
+     }
+    },
+    "revisits": {
+     "locus": "r22",
+     "GRCh38": {
+      "path_bp": 2900111,
+      "revisit_bp": 343503,
+      "share": 0.1184
+     },
+     "contigs": {
+      "HG002#1#chr22": {
+       "path_bp": 4396292,
+       "revisit_bp": 871920
+      },
+      "HG002#2#chr22": {
+       "path_bp": 3492144,
+       "revisit_bp": 914665
+      },
+      "HG00673#1#JAHBBZ020000010.1": {
+       "path_bp": 4185337,
+       "revisit_bp": 594159
+      },
+      "HG00673#2#JAHBBY020000013.1": {
+       "path_bp": 4003076,
+       "revisit_bp": 488386
+      },
+      "HG00733#1#JAHEPQ020000017.1": {
+       "path_bp": 4018611,
+       "revisit_bp": 499194
+      },
+      "HG00733#2#JAHEPP020000051.1": {
+       "path_bp": 4177820,
+       "revisit_bp": 649623
+      }
+     },
+     "haplotypes": {
+      "HG002#1": {
+       "path_bp": 4396292,
+       "revisit_bp": 871920,
+       "share": 0.1983
+      },
+      "HG002#2": {
+       "path_bp": 3492144,
+       "revisit_bp": 914665,
+       "share": 0.2619
+      },
+      "HG00673#1": {
+       "path_bp": 4185337,
+       "revisit_bp": 594159,
+       "share": 0.142
+      },
+      "HG00673#2": {
+       "path_bp": 4003076,
+       "revisit_bp": 488386,
+       "share": 0.122
+      },
+      "HG00733#1": {
+       "path_bp": 4018611,
+       "revisit_bp": 499194,
+       "share": 0.1242
+      },
+      "HG00733#2": {
+       "path_bp": 4177820,
+       "revisit_bp": 649623,
+       "share": 0.1555
       }
      }
     }
@@ -5674,7 +5747,8 @@
        "f1": 0.0
       }
      }
-    }
+    },
+    "revisits": null
    },
    "r7": {
     "subset": {
@@ -6330,7 +6404,8 @@
        "f1": 0.8
       }
      }
-    }
+    },
+    "revisits": null
    }
   }
  }
