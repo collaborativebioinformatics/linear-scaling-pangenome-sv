@@ -618,6 +618,7 @@ jobs:
           python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }}
 
   ho-pangenie:   # PanGenie biocontainer 4.2.1 (the one active quay.io tag on 2026-11-29), resolved to its digest; toy panel with and without '.'
+    # -e (jellyfish hash) is set everywhere: the default 3e9 asks for 17 GB.
     if: inputs.stage == 'frontier-heldout'
     runs-on: ubuntu-latest
     outputs:
@@ -636,10 +637,11 @@ jobs:
           python3 pipeline/benchmark/frontier/heldout.py toy $PWD/toy
           P() { docker run --rm -v $PWD/toy:$PWD/toy -w $PWD/toy "$IMG" "$@"; }
           P PanGenie-index -h 2>&1 | head -40 || true; P PanGenie -h 2>&1 | head -60 || true
-          P PanGenie-index -v panel_nomissing.vcf -r ref.fa -t 2 -o idx0 && P PanGenie -f idx0 -i reads.fq -s S -j 2 -t 2 -o g0
-          grep -v '^##' toy/g0_genotyping.vcf
-          if P PanGenie-index -v panel.vcf -r ref.fa -t 2 -o idx1 && P PanGenie -f idx1 -i reads.fq -s S -j 2 -t 2 -o g1; then
-            grep -v '^##' toy/g1_genotyping.vcf; echo "missing_ok=1" >> $GITHUB_OUTPUT
+          if P PanGenie-index -v panel_nomissing.vcf -r ref.fa -t 2 -e 10000000 -o idx0 && P PanGenie -f idx0 -i reads.fq -s S -j 2 -t 1 -e 10000000 -o g0; then
+            ls toy; grep -v '^##' toy/g0*genotyping*.vcf
+          else echo "toy panel without missing alleles failed: the real panels still run, with no missing alleles"; fi
+          if P PanGenie-index -v panel.vcf -r ref.fa -t 2 -e 10000000 -o idx1 && P PanGenie -f idx1 -i reads.fq -s S -j 2 -t 1 -e 10000000 -o g1; then
+            grep -v '^##' toy/g1*genotyping*.vcf; echo "missing_ok=1" >> $GITHUB_OUTPUT
           else echo "missing_ok=0" >> $GITHUB_OUTPUT; fi
 
   ho-prep:
@@ -790,12 +792,11 @@ jobs:
         run: |
           mkdir -p $W/idx $W/geno $R && gunzip $W/reads/reads.fq.gz
           D() { docker run --rm -v $W:$W "$IMG" "$@"; }
-          D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/ref/chr22.fa -t 4 -o $W/idx/$P 2> $W/geno/index.log || { tail -40 $W/geno/index.log; exit 1; }
-          D PanGenie -f $W/idx/$P -i $W/reads/reads.fq -s $S -j 4 -t 4 -o $W/geno/${S}_$P 2> $W/geno/geno.log || { tail -40 $W/geno/geno.log; exit 1; }
-          tail -25 $W/geno/geno.log; grep -v '^#' $W/geno/${S}_${P}_genotyping.vcf | wc -l
+          D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/ref/chr22.fa -t 4 -e 400000000 -o $W/idx/$P 2> $W/geno/index.log || { tail -40 $W/geno/index.log; exit 1; }
+          D PanGenie -f $W/idx/$P -i $W/reads/reads.fq -s $S -j 4 -t 1 -e 400000000 -o $W/geno/${S}_$P 2> $W/geno/geno.log || { tail -40 $W/geno/geno.log; exit 1; }
+          tail -25 $W/geno/geno.log; ls $W/geno; G=$(ls $W/geno/${S}_${P}*genotyping*.vcf | head -1); echo "G=$G" >> $GITHUB_ENV; grep -vc '^#' $G
       - name: Back to the panel's own calls; score against the assembly truth
         run: |
-          G=$W/geno/${S}_${P}_genotyping.vcf
           $PY pipeline/benchmark/frontier/heldout.py primitives $G $W/panels/$P.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
           $PY pipeline/benchmark/frontier/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$P.alleles.tsv $R/score_${S}_$P.json \
             --sample $S --truth $W/truth/r22 --truth-sv $W/truthsv/r22 --ref $W/ref/chr22.fa --chrom chr22 \

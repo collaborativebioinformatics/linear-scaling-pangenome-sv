@@ -261,7 +261,10 @@ def score(a):
         parts = svt.bench(a.truvari, base, comp, beds[m], od, m == "sv")
         res[m] = {z: svt.prf(parts["tp-base"][z], parts["fn"][z], parts["tp-comp"][z], parts["fp"][z]) for z in ("sd", "other")}
         res[m]["total"] = svt.prf(*(parts[k]["sd"] + parts[k]["other"] for k in ("tp-base", "fn", "tp-comp", "fp")))
-        res[m]["genotype"] = gt_concordance(od, SD)
+        try:
+            res[m]["genotype"] = gt_concordance(od, SD)
+        except Exception as e:   # keep the F1 numbers if the GT annotation is not what we expect
+            res[m]["genotype"] = {"error": repr(e)}
         sj = os.path.join(od, "summary.json")
         if os.path.exists(sj):
             res[m]["truvari_gt_concordance"] = json.load(open(sj)).get("gt_concordance")
