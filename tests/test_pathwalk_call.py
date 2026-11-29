@@ -110,3 +110,15 @@ def test_large_interval_goes_through_mappy(tmp_path):
     _, recs = call(tmp_path, segs, {REF: "1+,X+,4+", "S1#1#c": "1+,Y+,4+"})
     # SNP at offset 20 + 50, insertion after offset 20 + 1449 (its last base differs from the anchor)
     assert recs == [["chr1", "1071", X[50], snp, "1|."], ["chr1", "2470", X[1449], X[1449] + ins, "1|."]]
+
+
+def test_inverted_block_is_called_in_place(tmp_path):
+    # SMN (E1b): every haplotype carries GRCh38's ~141 kb SERF1B-SMN2 block inverted. The haplotype walks the
+    # block's nodes in reverse, so they give no anchors; mappy's only hit across the gap is on the reverse
+    # strand. The SNP inside the inverted block belongs at its GRCh38 position, not in one replacement record.
+    pytest.importorskip("mappy")
+    rnd = random.Random(11)
+    rs = lambda n: "".join(rnd.choice("ACGT") for _ in range(n))  # noqa: E731
+    segs = {"1": rs(2000), "a": rs(700), "s": "A", "t": "G", "b": rs(799), "4": rs(2000)}
+    _, recs = call(tmp_path, segs, {REF: "1+,a+,s+,b+,4+", "S1#1#c": "1+,b-,t-,a-,4+"})
+    assert recs == [["chr1", "3701", "A", "G", "1|."]]

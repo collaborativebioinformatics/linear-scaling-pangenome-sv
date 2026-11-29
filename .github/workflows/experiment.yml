@@ -481,7 +481,6 @@ jobs:
             $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_${m}_work $R/genes_$m.json
             rm -rf $R/truth_${m}_work
           done
-          rm -f $R/locus.gfa
       - name: The released p98-k311 VCF, scored as E2 (vcfbub -l 0 -a 10000), for per-gene counts
         run: |
           U=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/vcfs/whole-genome/20250930_hprc25272.GRCh38.p98-k311.laced.vcf.gz
@@ -491,6 +490,11 @@ jobs:
             --truvari /home/runner/venv/bin/truvari --bub "-l 0 -a 10000"
           $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_released_a10k_work $R/genes_released_a10k.json
           rm -rf $R/truth_released_a10k_work
+          if [ $L = r5 ]; then   # SMN1/SMN2 c.840C>T per haplotype: assembly copies, truth, each call set
+            $PY pipeline/benchmark/frontier/extract_locus.py c840 $R/locus.gfa $W/truth/$L $R/c840.json \
+              pathwalk=$R/pathwalk.vcf pathwalk_refill=$R/pathwalk_refill.vcf released=$W/vcf/$L.vcf
+          fi
+          rm -f $R/locus.gfa
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "res-e1b-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }

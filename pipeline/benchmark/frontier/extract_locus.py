@@ -5,6 +5,7 @@
         SOURCE: a GFA file, or an https URL of a .gfa.zst (streamed with curl | zstd -dc, twice)
     extract_locus.py genes GENES.bed SEGDUPS.bed WORK OUT.json   truth variants matched / missed per gene, from the
         truvari_all_* directories score_vs_truth.py leaves in WORK (all haplotypes summed)
+    extract_locus.py c840 LOCUS.gfa TRUTH_PREFIX OUT.json NAME=VCF [NAME=VCF ...]   SMN1/SMN2 c.840C>T per haplotype
     extract_locus.py summarize RESULTS_DIR E2_JSON OUT.json
 
 Two streaming passes; memory holds segment lengths and the steps of the GRCh38 path and of the
@@ -223,6 +224,70 @@ def genes(bed, segdups, work, out):
     return res
 
 
+# SMN1/SMN2 c.840C>T, the paralog-distinguishing base in exon 7 (exon 7 +6: C in SMN1, T in SMN2). GRCh38 positions
+# (1-based) found by the exon 7 sequence GGTTT[C/T]AGACAAAATCAAAAAGAAGG, each inside its Ensembl 112 gene.
+C840 = {"SMN1": ("chr5", 70_951_946, "C"), "SMN2": ("chr5", 70_076_526, "T")}
+EXON7 = "GGTTT{}AGACAAAATCAAAAAGAAGG"
+
+
+def site_allele(vcf, site, sample, hap):
+    """What one haplotype carries at a 1-based site in a VCF: ref (no record covers it), a base, deleted, or complex."""
+    for line in open(vcf):
+        if line.startswith("##"):
+            continue
+        f = line.rstrip("\n").split("\t")
+        if line.startswith("#"):
+            if sample not in f:
+                return None
+            idx = f.index(sample); continue
+        pos, ref = int(f[1]), f[3]
+        if not pos <= site < pos + len(ref):
+            continue
+        gt = f[idx].split(":")[0].replace("/", "|").split("|")
+        a = gt[hap - 1] if len(gt) >= hap else "."
+        if a in ("0", "."):
+            continue
+        alt = f[4].split(",")[int(a) - 1]
+        if len(alt) == len(ref):
+            return alt[site - pos]
+        if len(alt) == 1 and alt[0] == ref[0]:
+            if site == pos:
+                continue  # the deletion's anchor base is kept
+            return f"deleted ({len(ref) - 1} bp)"
+        return f"complex (REF {len(ref)} bp, ALT {len(alt)} bp)"
+    return "ref"
+
+
+def c840(gfa, truth, out, vcfs):
+    """Per haplotype: exon 7 copies of each type in its locus sequence, and the base each call set gives at both sites."""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", ".."))
+    from pipeline.merge.gfa import GfaGraph
+    from pipeline.merge.merge_graphs import walks_as_paths
+    from pathwalk_call import revcomp, spell as pspell
+    g = walks_as_paths(GfaGraph.parse_file(gfa))
+    seqs = {k: v.sequence.upper() for k, v in g.segments.items()}
+    res = {}
+    for name in g.paths:
+        if name.startswith("GRCh38#"):
+            continue
+        s, h = name.split("#")[:2]
+        H = pspell(g.path_steps(name), seqs)[0]
+        r = {"path": name, "assembly_exon7_copies": {t: H.count(EXON7.format(b)) + revcomp(H).count(EXON7.format(b))
+                                                     for t, b in (("SMN1_type_C", "C"), ("SMN2_type_T", "T"))}}
+        for gene, (chrom, pos, ref) in C840.items():
+            site = {"grch38": f"{chrom}:{pos}", "ref": ref}
+            tb = f"{truth}_{s}_{h}"
+            if os.path.exists(tb + ".vcf"):
+                callable_ = any(l.split()[0] == chrom and int(l.split()[1]) < pos <= int(l.split()[2]) for l in open(tb + ".bed"))
+                site["truth"] = site_allele(tb + ".vcf", pos, s, 1) if callable_ else "not callable"
+            for k, v in vcfs.items():
+                site[k] = site_allele(v, pos, s, int(h))
+            r[gene] = site
+        res[f"{s}#{h}"] = r
+    json.dump(res, open(out, "w"), indent=1)
+    return res
+
+
 def summarize(results, e2_json, out):
     """RESULTS_DIR/<locus>/{extract.json,truth_pathwalk*.json} with E2's released p98-k311 numbers alongside."""
     from summarize import truth   # tier4/summarize.py
@@ -237,6 +302,7 @@ def summarize(results, e2_json, out):
                             "genes": {m: json.load(open(os.path.join(d, f"genes_{m}.json")))
                                       for m in ("pathwalk", "pathwalk_refill", "released_a10k")
                                       if os.path.exists(os.path.join(d, f"genes_{m}.json"))},
+                            "c840": json.load(open(os.path.join(d, "c840.json"))) if os.path.exists(os.path.join(d, "c840.json")) else None,
                             **{f"released_vcf_{m}": e2.get(loc, {}).get(m) for m in ("released", "a10k", "a100k")}}
     json.dump(run, open(out, "w"), indent=1)
     for loc, v in run["loci"].items():
@@ -250,6 +316,8 @@ def main():
         return summarize(*a[1:4])
     if a[:1] == ["genes"]:
         return genes(*a[1:5])
+    if a[:1] == ["c840"]:
+        return c840(*a[1:4], dict(x.split("=", 1) for x in a[4:]))
     if len(a) not in (3, 5):
         sys.exit(__doc__)
     locus, source, out = a[:3]

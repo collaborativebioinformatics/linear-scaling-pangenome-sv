@@ -81,3 +81,16 @@ def test_genes_counts_truth_variants_per_gene(tmp_path):
                               str(tmp_path / "g.json"))
     assert res["GENEA"] == {"region": ["chr1", 100, 200], "tp_base": 2, "fn": 1, "sd_share": 0.5}
     assert (res["GENEB"]["tp_base"], res["GENEB"]["fn"], res["GENEB"]["sd_share"]) == (1, 1, 0.0)
+
+
+def test_site_allele_reads_one_haplotype_at_a_site(tmp_path):
+    v = tmp_path / "c.vcf"
+    v.write_text("##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n"
+                 "chr5\t100\t.\tC\tT\t60\tPASS\t.\tGT\t1|0\n"
+                 "chr5\t200\t.\tACGTA\tA\t60\tPASS\t.\tGT\t0|1\n"
+                 "chr5\t300\t.\tACG\tTTTTT\t60\tPASS\t.\tGT\t1|1\n")
+    f = extract_locus.site_allele
+    assert [f(str(v), 100, "S1", 1), f(str(v), 100, "S1", 2)] == ["T", "ref"]
+    assert [f(str(v), 202, "S1", 2), f(str(v), 200, "S1", 2)] == ["deleted (4 bp)", "ref"]
+    assert f(str(v), 301, "S1", 1) == "complex (REF 3 bp, ALT 5 bp)"
+    assert f(str(v), 100, "S9", 1) is None

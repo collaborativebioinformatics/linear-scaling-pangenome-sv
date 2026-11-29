@@ -16,8 +16,10 @@ GRCh38#0#chr17:45400000-46600000) with a phased genotype per sample from its SAM
 
     pathwalk_call.py GRAPH.gfa OUT.vcf [--ref-prefix GRCh38] [--refill-ends]
 
-Shortcuts: inversions and other opposite-strand stretches give no anchors and come out as replacement
-records; nested variation is flattened to the haplotype's sequence (no LV levels); a whole path stored on
+Shortcuts: inversions and other opposite-strand stretches give no anchors; between two anchors an
+inversion that mappy aligns on the reverse strand is called as the variants inside it (as the winnowmap
+truth does), with no record for the inversion itself, and a smaller one (under NW_CELLS) or one mappy
+cannot align comes out as a replacement record; nested variation is flattened to the haplotype's sequence (no LV levels); a whole path stored on
 the other strand is flipped first.
 """
 import argparse
@@ -195,14 +197,16 @@ def diff(R, r0, rs, hs, depth=0):
     if depth < 4:
         import mappy
         al = mappy.Aligner(seq=rs, preset="asm20", extra_flags=0x4000000)  # MM_F_EQX
-        hits = [h for h in al.map(hs) if h.strand == 1] if al else []
+        hits = list(al.map(hs)) if al else []
         if hits:
             h = max(hits, key=lambda x: x.mlen)
             out = diff(R, r0, rs[:h.r_st], hs[:h.q_st], depth + 1)
             ops = []
             for n, op in h.cigar:
                 ops += ["M" if op in (0, 7, 8) else "D" if op == 2 else "I"] * n
-            out += ops_events(R, r0 + h.r_st, rs[h.r_st:h.r_en], hs[h.q_st:h.q_en], ops)
+            # a reverse hit is an inversion in place: its CIGAR aligns R to the reverse complement of H
+            q = hs[h.q_st:h.q_en] if h.strand == 1 else revcomp(hs[h.q_st:h.q_en])
+            out += ops_events(R, r0 + h.r_st, rs[h.r_st:h.r_en], q, ops)
             return out + diff(R, r0 + h.r_en, rs[h.r_en:], hs[h.q_en:], depth + 1)
     return event(R, r0, rs, hs)  # one sequence-resolved record
 
