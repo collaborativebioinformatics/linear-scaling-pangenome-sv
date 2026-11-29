@@ -550,7 +550,7 @@ jobs:
             | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
           echo /home/runner/bin >> $GITHUB_PATH
           docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
-      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr17 chr22   # prep_sample.sh also aligns the 17q21.31 rows of haps_hard.tsv
       - name: The six 22q11.2 haplotypes, as the tier4-hard monolithic input
         run: |
           for s in HG00673 HG00733 HG002; do bash pipeline/benchmark/tier4/prep_sample.sh hard 6 $s $W/prep; done
