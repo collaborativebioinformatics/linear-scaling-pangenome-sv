@@ -82,3 +82,17 @@ def test_nocalls_counts_top_level_sites(tmp_path):
     assert r["sd_bp"] == 100_000
     assert r["truth_bed_bp"] == {"HG002#1": {"total": 100_000, "sd": 50_000}}
     assert json.load(open(tmp_path / "o.json")) == r
+
+
+def test_revisits_over_a_locus_of_a_chromosome_gfa(tmp_path, monkeypatch):
+    monkeypatch.setitem(e2.REGIONS, "t", ("chr22", 10, 40))
+    gfa = ["H\tVN:Z:1.0"] + [f"S\t{i}\t{'ACGTACGTAC'}" for i in range(1, 7)] + [
+        "P\tGRCh38#0#chr22\t1+,2+,3+,4+,5+,6+\t*",
+        "W\tHG002\t1\tctg1\t0\t70\t>1>2>3<2>3>4>5",      # re-enters nodes 2 and 3 inside the locus
+        "P\tHG00673#1#ctg2\t2+,3+,4+\t*",
+        "P\tHG01891#1#ctg3\t2+,2+\t*",                   # not one of the three samples
+        "L\t1\t+\t2\t+\t0M"]
+    r = e2.revisits(io.StringIO("\n".join(gfa) + "\n"), "t", str(tmp_path / "rv.json"))
+    assert r["GRCh38"] == {"path_bp": 30, "revisit_bp": 0, "share": 0.0}
+    assert r["haplotypes"] == {"HG002#1": {"path_bp": 50, "revisit_bp": 20, "share": 0.4},
+                               "HG00673#1": {"path_bp": 30, "revisit_bp": 0, "share": 0.0}}

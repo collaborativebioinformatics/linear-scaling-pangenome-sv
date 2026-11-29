@@ -7,15 +7,19 @@
                                             per haplotype, at top-level sites (LV=0) inside and outside SDs:
                                             share with no call ('.') and share flagged CONFLICT; with --truth,
                                             the bp of each haplotype's truth BED inside and outside SDs
+    e2.py revisits LOCUS OUT.json < GFA     path revisit shares over the locus of a released chromosome GFA
     e2.py summarize RESULTS_DIR OUT.json    RESULTS_DIR/<build>/<locus>/ -> one JSON
 
 The VCF has no index, so `subset` bisects over byte offsets: from any offset it finds the next BGZF block,
 reads the first whole record and compares (contig order in the header, POS) with the locus start; then it
 streams from the last offset before the locus to the first record past its end. Loci are in tier4/sets.py.
 """
+import array
 import bisect
+import collections
 import json
 import os
+import re
 import struct
 import sys
 import urllib.request
@@ -229,6 +233,78 @@ def nocalls(vcf, segdups, locus, out, truth=None):
     return res
 
 
+def gfa_paths(stream, keep):
+    """Segment lengths and the steps (node ids) of the P/W paths whose name starts with one of `keep`."""
+    seglen, paths = array.array("I"), {}
+    for line in stream:
+        t = line[:1]
+        if t == "S":
+            _, sid, seq = line.split("\t", 3)[:3]
+            i = int(sid)
+            if i >= len(seglen):
+                seglen.extend([0] * (i + 1 - len(seglen)))
+            seglen[i] = len(seq.rstrip("\n"))
+        elif t == "P":
+            name, steps = line.split("\t", 3)[1:3]
+            if name.startswith(keep):
+                paths[name] = array.array("I", (int(s[:-1]) for s in steps.split(",")))
+        elif t == "W":
+            f = line.rstrip("\n").split("\t")
+            name = f"{f[1]}#{f[2]}#{f[3]}"
+            if name.startswith(keep):
+                paths[f"{name}:{f[4]}-{f[5]}"] = array.array("I", map(int, re.split("[<>]", f[6])[1:]))
+    return seglen, paths
+
+
+def revisit(steps, seglen):
+    seen, tot, rep = set(), 0, 0
+    for n in steps:
+        tot += seglen[n]
+        if n in seen:
+            rep += seglen[n]
+        seen.add(n)
+    return tot, rep
+
+
+def revisits(stream, locus, out):
+    """Tier 3 path_revisits.py over one locus of a whole-chromosome GFA: the GRCh38 path cut to the locus,
+    and each sample haplotype's contigs cut from their first to their last step on a node that the GRCh38
+    path visits once, inside the locus."""
+    chrom, start, end = REGIONS[locus]
+    ref = f"GRCh38#0#{chrom}"
+    seglen, paths = gfa_paths(stream, (ref,) + tuple(f"{s}#" for s in SAMPLES))
+    g = next(v for k, v in paths.items() if k.startswith(ref))
+    pos, lo, hi = 0, None, None
+    for i, n in enumerate(g):
+        if lo is None and pos + seglen[n] > start:
+            lo = i
+        pos += seglen[n]
+        if pos >= end:
+            hi = i + 1
+            break
+    once = collections.Counter(g)
+    anchors = {n for n in g[lo:hi] if once[n] == 1}
+    tot, rep = revisit(g[lo:hi], seglen)
+    res = {"locus": locus, "GRCh38": {"path_bp": tot, "revisit_bp": rep, "share": round(rep / tot, 4)}, "contigs": {}}
+    per_hap = collections.defaultdict(lambda: [0, 0])
+    for name, steps in paths.items():
+        if name.startswith(ref):
+            continue
+        hit = [i for i, n in enumerate(steps) if n in anchors]
+        if not hit:
+            continue
+        tot, rep = revisit(steps[hit[0]:hit[-1] + 1], seglen)
+        res["contigs"][name] = {"path_bp": tot, "revisit_bp": rep}
+        h = "#".join(name.split("#")[:2])
+        per_hap[h][0] += tot
+        per_hap[h][1] += rep
+    res["haplotypes"] = {h: {"path_bp": t, "revisit_bp": r, "share": round(r / t, 4) if t else None}
+                         for h, (t, r) in sorted(per_hap.items())}
+    json.dump(res, open(out, "w"), indent=1)
+    print(json.dumps({"GRCh38": res["GRCh38"], **res["haplotypes"]}))
+    return res
+
+
 def summarize(results, out):
     from summarize import truth   # tier4/summarize.py
     run = {"loci": {k: REGIONS[k] for k in sorted(REGIONS) if k != "arm"}, "builds": {}}
@@ -240,7 +316,7 @@ def summarize(results, out):
             run["builds"].setdefault(b, {})[loc] = {
                 "subset": j("subset.json"), "nocalls": j("nocalls.json"),
                 **{m: truth(os.path.join(d, f"truth_{m}.json")) for m in ("released", "a10k", "a100k")},
-                "hg002_swapped_a10k": sw and sw["per_hap"]}
+                "hg002_swapped_a10k": sw and sw["per_hap"], "revisits": j("revisits.json")}
     json.dump(run, open(out, "w"), indent=1)
     for b, locs in run["builds"].items():
         for loc, v in locs.items():
@@ -256,6 +332,8 @@ def main():
     elif cmd == "nocalls":
         t = a[a.index("--truth") + 1] if "--truth" in a else None
         nocalls(*a[:4], truth=t)
+    elif cmd == "revisits":
+        revisits(sys.stdin, *a)
     elif cmd == "summarize":
         summarize(*a)
     else:

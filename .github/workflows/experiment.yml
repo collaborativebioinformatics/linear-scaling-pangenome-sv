@@ -272,7 +272,7 @@ jobs:
   # ---------------------------------------------------------------- Frontier E2 (docs/FRONTIER_E2.md)
   # HPRC release 2's own PGGB VCFs in segmental-duplication loci, scored against the Tier 4 truth.
   e2-truth:
-    if: inputs.stage == 'frontier-e2'
+    if: inputs.stage == 'frontier-e2' && inputs.from_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
@@ -343,8 +343,21 @@ jobs:
         if: always()
         with: { name: "res-e2-${{ matrix.build }}-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }
 
+  e2-gfa:   # path revisits over 22q11.2 in the released p98-k311 chr22 graph (Tier 3 path_revisits.py)
+    if: inputs.stage == 'frontier-e2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p res/p98-k311/r22
+          curl -sS -f https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.chr22.gfa.zst \
+            | zstd -dc | python3 pipeline/benchmark/frontier/e2.py revisits r22 res/p98-k311/r22/revisits.json
+      - uses: actions/upload-artifact@v4
+        with: { name: res-e2-gfa, path: res/, retention-days: 30 }
+
   e2-summary:
-    needs: e2-score
+    needs: [e2-score, e2-gfa]
     if: ${{ !cancelled() && inputs.stage == 'frontier-e2' }}
     runs-on: ubuntu-latest
     permissions:
@@ -359,6 +372,9 @@ jobs:
           merge-multiple: true
           run-id: ${{ inputs.from_run || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4   # with from_run, the graph job of this run
+        continue-on-error: true
+        with: { name: res-e2-gfa, path: res }
       - name: Summary
         run: |
           OUT=frontier_e2_rep${{ inputs.rep }}.json
