@@ -30,6 +30,10 @@ on:
       from_run:
         description: "Tier 4 only: re-summarize the res-* artifacts of this earlier run ID instead of building"
         default: ""
+      pathwalk:
+        description: "Tier 4: also call the monolithic graphs with frontier/pathwalk_call.py (experiment E1)"
+        type: boolean
+        default: false
 
 jobs:
   run:
@@ -229,6 +233,22 @@ jobs:
             --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
             --truvari /home/runner/venv/bin/truvari --bub "$BUB"
           rm -rf $W/res/${{ matrix.graph.id }}/truth_${{ matrix.bub }}_work
+      - name: Path-walk calls and score (E1)
+        if: inputs.pathwalk && matrix.graph.strategy == 'mono' && matrix.bub == 'a100k'
+        run: |
+          [ -s $W/g/graph.gfa ] || { echo "no graph"; exit 0; }
+          $PY -m pip install -q mappy
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ "${{ matrix.graph.region }}" = r17 ] || HAPS="$HAPS HG002#1 HG002#2"
+          R=$W/res/${{ matrix.graph.id }}
+          for m in pathwalk pathwalk_refill; do
+            $PY pipeline/benchmark/frontier/pathwalk_call.py $W/g/graph.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log
+            $PY pipeline/benchmark/tier3/score_vs_truth.py $W/g/graph.gfa $R/truth_$m.json --vcf $R/$m.vcf \
+              --chrom $CHROM --region-start $START --ref $W/ref/$CHROM.fa --truth $W/truth/${{ matrix.graph.region }} \
+              --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
+              --truvari /home/runner/venv/bin/truvari
+            rm -rf $R/truth_${m}_work
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "res-${{ matrix.graph.id }}-${{ matrix.bub }}", path: /home/runner/work4/res/, retention-days: 30 }

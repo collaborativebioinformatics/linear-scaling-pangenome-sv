@@ -134,12 +134,14 @@ def main(argv=None):
     ap.add_argument("--truth-sv", help="prefix for the SV (>= 50 bp) scoring; default --truth (Tier 4: GIAB stvar regions)")
     ap.add_argument("--bub", default="-l 0 -a 100000",
                     help="vcfbub options; the default is the PGGB pipeline's (sensitivity check: '-l 0 -a 10000')")
+    ap.add_argument("--vcf", help="score this phased VCF (GRCh38 coordinates, a column per sample, e.g. "
+                    "frontier/pathwalk_call.py) instead of calling the graph with vg deconstruct")
     a = ap.parse_args(argv)
     SD = load_bed(a.segdups, a.chrom)
     work = os.path.splitext(a.out_json)[0] + "_work"
     os.makedirs(work, exist_ok=True)
-    gv = graph_vcf(a.gfa, os.path.join(work, "graph.vcf"), a.chrom, a.region_start, a.ref, a.bub)
-    result = {"gfa": a.gfa, "vcfbub": a.bub, "haps": {}}
+    gv = a.vcf or graph_vcf(a.gfa, os.path.join(work, "graph.vcf"), a.chrom, a.region_start, a.ref, a.bub)
+    result = {"gfa": a.gfa, "vcfbub": None if a.vcf else a.bub, "vcf": a.vcf, "haps": {}}
     totals = {m: {k: {"sd": 0, "other": 0} for k in ("tp-base", "fn", "tp-comp", "fp")} for m in ("all", "sv")}
     for h in a.haps:
         s, hp = h.split("#")
