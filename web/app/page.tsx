@@ -351,7 +351,7 @@ export default function Home() {
           </div>
           <div className="panel bug">
             <h3 className="fig-title">A seqwish bug, found and fixed</h3>
-            <p>The pinned PGGB v0.6.0 image passes its default seqwish <code>-B 10M</code> without converting the suffix. seqwish reads it as 1,000,000,
+            <p>The pinned PGGB build (commit 4225c6c) passes its default seqwish <code>-B 10M</code> without converting the suffix. seqwish reads it as 1,000,000,
               and its batched transitive closure then loses merges across batch edges. Rerun on the same 22q11.2 alignments, seqwish made {n(C.tier2.seqwish_bug_bp)} bp of node sequence
               with <code>-B 10M</code> and {n(C.tier2.seqwish_fixed_bp)} bp with <code>-B 30000000</code>. Every runner in this repository now passes a numeric value.</p>
           </div>
@@ -378,7 +378,7 @@ export default function Home() {
             <dl className="method-list">
               <div><dt>Data</dt><dd>HPRC release 2 assemblies and GRCh38 from Ensembl release 112. The contig holding each region is found from the release&apos;s minigraph-cactus chains and fetched with remote <code>samtools faidx</code>, so no whole assembly is downloaded.</dd></div>
               <div><dt>Cuts</dt><dd>Manifests from fixed windows or haploblocks.org block boundaries, projected onto each haplotype through its minimap2 alignment to GRCh38 (longest colinear chain), with zero overlap.</dd></div>
-              <div><dt>Graphs</dt><dd>PGGB v0.6.0, pinned image, <code>-p 90 -s 5000 -K 19 -k 29</code> with a numeric seqwish <code>-B</code>, or <code>-p 98 -s 10000 -k 47</code> where marked. CPU time and peak memory from GNU <code>time -v</code>.</dd></div>
+              <div><dt>Graphs</dt><dd>PGGB commit 4225c6c, pinned image, <code>-p 90 -s 5000 -K 19 -k 29</code> with a numeric seqwish <code>-B</code>, or <code>-p 98 -s 10000 -k 47</code> where marked. CPU time and peak memory from GNU <code>time -v</code>.</dd></div>
               <div><dt>Stitch</dt><dd>Chunk graphs joined where each path crosses a cut. <code>impg lace</code> gives the same graphs.</dd></div>
               <div><dt>Scoring</dt><dd><code>vg deconstruct</code>, <code>vcfbub</code>, <code>vcfwave</code>, <code>bcftools norm</code> and truvari 5.5.0. Truth calls from HPRC&apos;s winnowmap assembly alignments, dipcall style; GIAB v5.0q for HG002. <code>path_revisits.py</code> measures paralog merging.</dd></div>
             </dl>
