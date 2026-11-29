@@ -1,5 +1,15 @@
 # Frontier E1: calling variants by walking haplotype paths, on our graphs and on HPRC's released graph
 
+> **Status after the gate review (2026-11-29, [FRONTIER_GATE1_REVIEW.md](FRONTIER_GATE1_REVIEW.md)).** Read these
+> results as: in 22q11.2, re-calling the released HPRC r2 PGGB graph by colinear path-walking recovers most of the
+> segmental-duplication variants that assembly-to-GRCh38 alignment finds but the released VCF omits (in-SD recall
+> 0.51 to 0.94; 3 samples, 6 haplotypes, all of them in the graph). Two limits stop a stronger claim. First, the
+> caller and the truth both place sequence on GRCh38 by colinear alignment, so they partly agree by construction.
+> Second, every scored haplotype is in the graph. Not yet tested: calls for samples outside the graph, a truth set
+> independent of alignment, more than 3 samples. At SMN the two callers put the duplicated block's variation on
+> different copies (SMN2 0/65 vs SMN1 57/60), which is copy assignment, not accuracy. No SMN number here is
+> clinically meaningful.
+
 ## Question
 
 Inside segmental duplications (SDs), PGGB can merge paralogous copies into the same nodes. The GRCh38

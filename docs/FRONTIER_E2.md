@@ -1,5 +1,10 @@
 # Frontier E2: are HPRC release 2's variant calls accurate in segmental duplications?
 
+> **Status after the gate review (2026-11-29, [FRONTIER_GATE1_REVIEW.md](FRONTIER_GATE1_REVIEW.md)).** The finding
+> that holds is that the released VCF *omits* about half of the alignment-detectable variants inside the 22q11.2 and
+> SMN1/SMN2 SDs, and that vcfbub removes most 16p11.2 calls. "Wrong" is too strong: the truth comes from alignment to
+> GRCh38, which can itself misplace paralogous sequence. Three samples only.
+
 ## Question
 
 HPRC release 2 publishes whole-genome VCFs called from its PGGB pangenome
