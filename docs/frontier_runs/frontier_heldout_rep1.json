@@ -1,0 +1,51 @@
+{
+ "panels": {},
+ "reads": {
+  "HG00673": {
+   "cram": "https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3988814/HG00673.final.cram",
+   "samtools": "samtools 1.22.1",
+   "regions": [
+    "chr22:18000001-22000000",
+    "chr22_KI270875v1_alt",
+    "chr22_KI270878v1_alt",
+    "chr22_KI270879v1_alt",
+    "chr22_KI270876v1_alt",
+    "chr22_KI270877v1_alt",
+    "chr22_GL383583v2_alt",
+    "chr22_GL383582v2_alt",
+    "chr22_KB663609v1_alt",
+    "chr22_KI270928v1_alt"
+   ],
+   "flags_excluded": "0xF00 (secondary, QC fail, duplicate, supplementary)",
+   "reads_region_and_alts": 883452,
+   "unmapped_unplaced_included": true,
+   "reads_unmapped_unplaced": 136654
+  },
+  "HG00733": {
+   "cram": "https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3988823/HG00733.final.cram",
+   "samtools": "samtools 1.22.1",
+   "regions": [
+    "chr22:18000001-22000000",
+    "chr22_KI270875v1_alt",
+    "chr22_KI270878v1_alt",
+    "chr22_KI270879v1_alt",
+    "chr22_KI270876v1_alt",
+    "chr22_KI270877v1_alt",
+    "chr22_GL383583v2_alt",
+    "chr22_GL383582v2_alt",
+    "chr22_KB663609v1_alt",
+    "chr22_KI270928v1_alt"
+   ],
+   "flags_excluded": "0xF00 (secondary, QC fail, duplicate, supplementary)",
+   "reads_region_and_alts": 922123,
+   "unmapped_unplaced_included": true,
+   "reads_unmapped_unplaced": 97524
+  }
+ },
+ "samples": {},
+ "run": 46289227325,
+ "panel_haplotypes": 40,
+ "pangenie_image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a",
+ "pangenie_missing_alleles_ok": "",
+ "graph": "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes"
+}
