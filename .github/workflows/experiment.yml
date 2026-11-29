@@ -11,7 +11,7 @@ on:
       stage:
         description: "What to run"
         type: choice
-        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b]
+        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b, frontier-plant]
         default: tier4-hard
       reps:
         description: "Replicates (tier3-e1e2 only)"
@@ -25,7 +25,7 @@ on:
         options: [p90, p98, p95k79, p98k311]
         default: p90
       rep:
-        description: "Replicate label (tier4, frontier-e2, frontier-e1b)"
+        description: "Replicate label (tier4, frontier-e2, frontier-e1b; frontier-plant: also the planting seed)"
         default: "1"
       from_run:
         description: "Tier 4 only: re-summarize the res-* artifacts of this earlier run ID instead of building"
@@ -528,3 +528,69 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with: { name: "frontier-e1b-rep${{ inputs.rep }}", path: "frontier_e1b_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier validation (docs/FRONTIER_VALIDATION.md)
+  # Planted variants: ~500 synthetic SNVs, indels and SVs written into known paralog copies of the six Tier 4
+  # 22q11.2 haplotypes (frontier/plant.py, truth set by construction), monolithic PGGB at Tier 4's p98, then
+  # vg deconstruct (vcfbub -l 0 -a 10000, vcfwave) and path-walk, each scored on the planted variants only.
+  plant:
+    if: inputs.stage == 'frontier-plant'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: write
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, tools (pysam, mappy, minimap2 2.28) and the pinned PGGB image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy
+          mkdir -p /home/runner/bin && curl -sSL https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2 \
+            | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
+          echo /home/runner/bin >> $GITHUB_PATH
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - name: The six 22q11.2 haplotypes, as the tier4-hard monolithic input
+        run: |
+          for s in HG00673 HG00733 HG002; do bash pipeline/benchmark/tier4/prep_sample.sh hard 6 $s $W/prep; done
+          mkdir -p $W/in && $PY pipeline/benchmark/tier4/chunk_fasta.py $W/prep mono chunk_0001 $W/ref/chr22.fa $W/in/r22.fa \
+            --region r22 --chrom chr22 --prefixes $(python3 pipeline/benchmark/tier4/sets.py prefixes hard 6)
+          grep '>' $W/in/r22.fa
+      - name: Plant ~500 variants in segmental-duplication copies
+        run: |
+          mkdir -p $R && $PY pipeline/benchmark/frontier/plant.py plant $W/in/r22.fa $W/ref/segdups.bed $W/in/r22.planted.fa $R/planted.tsv \
+            --seed ${{ inputs.rep }}
+      - name: PGGB, monolithic, -p 98 -s 10000 -k 47 (Tier 4 p98)
+        run: |
+          sed -e "s/minimum_identity: 90/minimum_identity: 98/" -e 's/segment_length: 5000/segment_length: 10000/' \
+              -e "s/match_length: 29/match_length: 47/" config/pipeline.yaml > $W/pipeline_alt.yaml
+          grep -q "minimum_identity: 98" $W/pipeline_alt.yaml && grep -q "match_length: 47" $W/pipeline_alt.yaml
+          PIPELINE_CONFIG=$W/pipeline_alt.yaml $PY scripts/run_pggb.py $W/in/r22.planted.fa $W/build 4
+          cp $W/build/run_metadata.json $R/
+      - name: Call with vg deconstruct and with path-walk; score each on the planted variants
+        run: |
+          START=$(head -1 $W/in/r22.fa | sed 's/.*://; s/-.*//')
+          $PY -c "import sys; sys.path.insert(0, 'pipeline/benchmark/tier3'); from score_vs_truth import graph_vcf
+          graph_vcf('$W/build/final.gfa', '$R/deconstruct_a10k.vcf', 'chr22', $START, '$W/ref/chr22.fa', '-l 0 -a 10000')"
+          $PY pipeline/benchmark/frontier/pathwalk_call.py $W/build/final.gfa $R/pathwalk.vcf 2> $R/pathwalk.log || { cat $R/pathwalk.log; exit 1; }
+          tail -8 $R/pathwalk.log
+          $PY pipeline/benchmark/frontier/plant.py score $R/planted.tsv $R/score.json \
+            vg_deconstruct_a10k=$R/deconstruct_a10k.vcf pathwalk=$R/pathwalk.vcf
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          OUT=frontier_plant_rep${{ inputs.rep }}.json
+          python3 -c "import json; d = json.load(open('$R/score.json')); d.update(run=${{ github.run_id }}, seed=${{ inputs.rep }},
+          graph='22q11.2 monolithic, pggb -p 98 -s 10000 -k 47', pggb=json.load(open('$R/run_metadata.json'))); json.dump(d, open('$OUT', 'w'), indent=1)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier planted-variant run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "frontier-plant-rep${{ inputs.rep }}", path: /home/runner/work4/res/, retention-days: 30 }
