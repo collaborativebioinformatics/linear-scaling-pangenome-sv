@@ -472,7 +472,7 @@ jobs:
       - name: Path-walk calls (plain and --refill-ends) and score
         run: |
           for m in pathwalk pathwalk_refill; do
-            /usr/bin/time -v $PY pipeline/benchmark/frontier/pathwalk_call.py $R/locus.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log \
+            $PY pipeline/benchmark/frontier/pathwalk_call.py $R/locus.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log \
               || { cat $R/$m.log; exit 1; }
             grep -v '^\s' $R/$m.log | tail -12
             $PY pipeline/benchmark/tier3/score_vs_truth.py $R/locus.gfa $R/truth_$m.json --score-vcf $R/$m.vcf \
