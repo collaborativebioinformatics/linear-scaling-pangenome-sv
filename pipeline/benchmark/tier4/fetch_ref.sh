@@ -11,4 +11,4 @@ for c in "$@"; do
   $PY -c "import pysam; pysam.faidx('$c.fa'); pysam.faidx('$c.ens.fa')"
 done
 [ -s segdups.bed ] || curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 https://ftp.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.3/GRCh38@all/SegmentalDuplications/GRCh38_segdups.bed.gz \
-  | zcat | awk '$1=="chr17"||$1=="chr21"||$1=="chr22"' > segdups.bed
+  | zcat | awk '$1=="chr5"||$1=="chr7"||$1=="chr16"||$1=="chr17"||$1=="chr21"||$1=="chr22"' > segdups.bed

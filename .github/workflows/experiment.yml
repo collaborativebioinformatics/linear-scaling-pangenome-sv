@@ -11,7 +11,7 @@ on:
       stage:
         description: "What to run"
         type: choice
-        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts]
+        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2]
         default: tier4-hard
       reps:
         description: "Replicates (tier3-e1e2 only)"
@@ -25,7 +25,7 @@ on:
         options: [p90, p98]
         default: p90
       rep:
-        description: "Replicate label (tier4)"
+        description: "Replicate label (tier4, frontier-e2)"
         default: "1"
       from_run:
         description: "Tier 4 only: re-summarize the res-* artifacts of this earlier run ID instead of building"
@@ -268,3 +268,112 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with: { name: "tier4-${{ needs.t4-plan.outputs.set }}-n${{ needs.t4-plan.outputs.n }}-${{ inputs.pggb }}-rep${{ inputs.rep }}", path: "tier4_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier E2 (docs/FRONTIER_E2.md)
+  # HPRC release 2's own PGGB VCFs in segmental-duplication loci, scored against the Tier 4 truth.
+  e2-truth:
+    if: inputs.stage == 'frontier-e2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr5 chr7 chr16 chr17 chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22 r17 r5 r16 r7
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: e2-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  e2-score:
+    needs: e2-truth
+    name: e2 ${{ matrix.build }} ${{ matrix.locus }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [p98-k311, p95-k79]
+        locus: [r22, r17, r5, r16, r7]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, L: "${{ matrix.locus }}", B: "${{ matrix.build }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM _ < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          V=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/vcfs/whole-genome
+          case $B in p98-k311) U=$V/20250930_hprc25272.GRCh38.p98-k311.laced.vcf.gz;; p95-k79) U=$V/20250823_hprc25272.GRCh38.p95-k79.laced.vcf.gz;; esac
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ $L = r17 ] || HAPS="$HAPS HG002#1 HG002#2"   # GIAB v5.0q has no benchmark regions in 17q21.31
+          { echo "CHROM=$CHROM"; echo "U=$U"; echo "HAPS=$HAPS"; echo "R=$W/res/$B/$L"; } >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { name: e2-truth, path: /home/runner/work4 }
+      - name: Stream the locus out of the released VCF
+        run: |
+          mkdir -p $R $W/vcf && $PY pipeline/benchmark/frontier/e2.py subset $U $L $W/vcf/$L.vcf && mv $W/vcf/subset.json $R/
+          $PY pipeline/benchmark/frontier/e2.py nocalls $W/vcf/$L.vcf $W/truth/segdups.bed $L $R/nocalls.json --truth $W/truth/$L
+          docker run --rm ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474 vcfwave -h 2>&1 | head -30 || true
+      - name: Score after vcfbub (-a 10000, -a 100000) and with HG002's haplotypes swapped
+        run: |
+          S() { $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_$1.json --vcf --chrom $CHROM --region-start 0 \
+                  --ref $W/ref/$CHROM.fa --truth $3 --truth-sv $4 --haps $5 --segdups $W/truth/segdups.bed \
+                  --truvari /home/runner/venv/bin/truvari --bub "$2"; rm -rf $R/truth_$1_work; }
+          S a10k "-l 0 -a 10000" $W/truth/$L $W/truthsv/$L "$HAPS"
+          S a100k "-l 0 -a 100000" $W/truth/$L $W/truthsv/$L "$HAPS"
+          if [ $L != r17 ]; then   # phase check: HG002#1 calls against GIAB hap 2 and the reverse
+            mkdir -p $W/sw $W/swsv
+            for h in 1 2; do o=$((3 - h))
+              cp $W/truth/${L}_HG002_$o.vcf $W/sw/${L}_HG002_$h.vcf; cp $W/truth/${L}_HG002_$o.bed $W/sw/${L}_HG002_$h.bed
+              cp $W/truthsv/${L}_HG002_$o.bed $W/swsv/${L}_HG002_$h.bed
+            done
+            S a10k_hg002swap "-l 0 -a 10000" $W/sw/$L $W/swsv/$L "HG002#1 HG002#2"
+          fi
+      - name: Score as released (every record, no vcfbub)
+        timeout-minutes: 150
+        continue-on-error: true
+        run: |
+          $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_released.json --vcf --chrom $CHROM --region-start 0 \
+            --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L --haps $HAPS --segdups $W/truth/segdups.bed \
+            --truvari /home/runner/venv/bin/truvari --bub none
+          rm -rf $R/truth_released_work
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-e2-${{ matrix.build }}-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  e2-summary:
+    needs: e2-score
+    if: ${{ !cancelled() && inputs.stage == 'frontier-e2' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "res-e2-*"
+          path: res
+          merge-multiple: true
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Summary
+        run: |
+          OUT=frontier_e2_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/e2.py summarize res $OUT
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier E2 run summary: $OUT (run ${{ inputs.from_run || github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-e2-rep${{ inputs.rep }}", path: "frontier_e2_*.json", retention-days: 90 }

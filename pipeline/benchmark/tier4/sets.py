@@ -19,7 +19,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGIONS = {"arm": ("chr21", 15_000_000, 46_000_000), "r17": ("chr17", 45_400_000, 46_600_000),
-           "r22": ("chr22", 18_600_000, 21_500_000)}
+           "r22": ("chr22", 18_600_000, 21_500_000),
+           # Frontier E2 (docs/FRONTIER_E2.md): ends in unique sequence outside the GIAB v3.3 segdups
+           "r5": ("chr5", 69_400_000, 71_500_000),     # SMN1/SMN2, NAIP
+           "r16": ("chr16", 28_200_000, 30_500_000),   # 16p11.2 BP1-BP5
+           "r7": ("chr7", 72_300_000, 74_925_000)}     # 7q11.23 Williams-Beuren with both LCR blocks
 
 
 def haps(set_, n):
