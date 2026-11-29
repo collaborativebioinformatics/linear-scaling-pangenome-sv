@@ -53,6 +53,9 @@ def main(argv=None):
             "truth_a100k": truth(os.path.join(d, "truth_a100k.json")),
             "truth_a10k": truth(os.path.join(d, "truth_a10k.json")),
         }
+        for m in ("pathwalk", "pathwalk_refill"):  # frontier E1, workflow input pathwalk
+            if os.path.exists(os.path.join(d, f"truth_{m}.json")):
+                run["graphs"][os.path.basename(d)][f"truth_{m}"] = truth(os.path.join(d, f"truth_{m}.json"))
     json.dump(run, open(a.out, "w"), indent=1)
     for k, v in run["graphs"].items():
         t1, t2 = v["truth_a100k"], v["truth_a10k"]

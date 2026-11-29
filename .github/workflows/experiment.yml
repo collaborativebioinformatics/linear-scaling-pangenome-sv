@@ -20,9 +20,9 @@ on:
         description: "Haplotypes (tier4-arm: 6, 20 or 40; tier4-hard is always 6)"
         default: "6"
       pggb:
-        description: "PGGB settings (tier4): p90 = config/pipeline.yaml, p98 = -p 98 -s 10000 -k 47"
+        description: "PGGB settings (tier4): p90 = config/pipeline.yaml, p98 = -p 98 -s 10000 -k 47, p95k79 / p98k311 = -s 10000 with HPRC release 2's -p/-k"
         type: choice
-        options: [p90, p98]
+        options: [p90, p98, p95k79, p98k311]
         default: p90
       rep:
         description: "Replicate label (tier4, frontier-e2)"
@@ -30,6 +30,10 @@ on:
       from_run:
         description: "Tier 4 only: re-summarize the res-* artifacts of this earlier run ID instead of building"
         default: ""
+      pathwalk:
+        description: "Tier 4: also call the monolithic graphs with frontier/pathwalk_call.py (experiment E1)"
+        type: boolean
+        default: false
 
 jobs:
   run:
@@ -171,11 +175,12 @@ jobs:
           grep -c '>' $W/in/*.fa; du -h $W/in/*.fa
       - name: PGGB
         run: |
-          if [ "${{ inputs.pggb }}" = p98 ]; then
-            sed -e 's/minimum_identity: 90/minimum_identity: 98/' -e 's/segment_length: 5000/segment_length: 10000/' \
-                -e 's/match_length: 29/match_length: 47/' config/pipeline.yaml > $W/pipeline_p98.yaml
-            grep -q "minimum_identity: 98" $W/pipeline_p98.yaml && grep -q "match_length: 47" $W/pipeline_p98.yaml
-            export PIPELINE_CONFIG=$W/pipeline_p98.yaml
+          case "${{ inputs.pggb }}" in p98) P=98 K=47;; p95k79) P=95 K=79;; p98k311) P=98 K=311;; *) P=;; esac
+          if [ -n "$P" ]; then
+            sed -e "s/minimum_identity: 90/minimum_identity: $P/" -e 's/segment_length: 5000/segment_length: 10000/' \
+                -e "s/match_length: 29/match_length: $K/" config/pipeline.yaml > $W/pipeline_alt.yaml
+            grep -q "minimum_identity: $P" $W/pipeline_alt.yaml && grep -q "match_length: $K" $W/pipeline_alt.yaml
+            export PIPELINE_CONFIG=$W/pipeline_alt.yaml
           fi
           $PY scripts/run_pggb.py $W/in/${{ matrix.unit.id }}.fa $W/builds/${{ matrix.unit.id }} 4
           cd $W/builds/${{ matrix.unit.id }} && find . -maxdepth 1 -type f ! -name final.gfa ! -name run_metadata.json ! -name time_v.txt ! -name pggb_run.log -delete
@@ -229,6 +234,22 @@ jobs:
             --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
             --truvari /home/runner/venv/bin/truvari --bub "$BUB"
           rm -rf $W/res/${{ matrix.graph.id }}/truth_${{ matrix.bub }}_work
+      - name: Path-walk calls and score (E1)
+        if: inputs.pathwalk && matrix.graph.strategy == 'mono' && matrix.bub == 'a100k'
+        run: |
+          [ -s $W/g/graph.gfa ] || { echo "no graph"; exit 0; }
+          $PY -m pip install -q mappy
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ "${{ matrix.graph.region }}" = r17 ] || HAPS="$HAPS HG002#1 HG002#2"
+          R=$W/res/${{ matrix.graph.id }}
+          for m in pathwalk pathwalk_refill; do
+            $PY pipeline/benchmark/frontier/pathwalk_call.py $W/g/graph.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log
+            $PY pipeline/benchmark/tier3/score_vs_truth.py $W/g/graph.gfa $R/truth_$m.json --score-vcf $R/$m.vcf \
+              --chrom $CHROM --region-start $START --ref $W/ref/$CHROM.fa --truth $W/truth/${{ matrix.graph.region }} \
+              --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
+              --truvari /home/runner/venv/bin/truvari
+            rm -rf $R/truth_${m}_work
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "res-${{ matrix.graph.id }}-${{ matrix.bub }}", path: /home/runner/work4/res/, retention-days: 30 }
