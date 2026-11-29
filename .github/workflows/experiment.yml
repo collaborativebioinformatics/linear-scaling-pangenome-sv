@@ -11,7 +11,7 @@ on:
       stage:
         description: "What to run"
         type: choice
-        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b, frontier-plant]
+        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b, frontier-plant, frontier-heldout]
         default: tier4-hard
       reps:
         description: "Replicates (tier3-e1e2 only)"
@@ -34,6 +34,9 @@ on:
         description: "Tier 4: also call the monolithic graphs with frontier/pathwalk_call.py (experiment E1)"
         type: boolean
         default: false
+      panel:
+        description: "frontier-heldout: panel haplotypes, the first N rows of tier4/haps_heldout.tsv (HG00733 is never in it)"
+        default: "40"
 
 jobs:
   run:
@@ -594,3 +597,252 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "frontier-plant-rep${{ inputs.rep }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  # ---------------------------------------------------------------- Frontier held-out (docs/FRONTIER_HELDOUT.md)
+  # Leave-one-out genotyping in 22q11.2: monolithic PGGB (Tier 4 p98) from the first `panel` haplotypes of
+  # tier4/haps_heldout.tsv (20 release 2 samples, no HG00733), two PanGenie panels from that graph (vg deconstruct +
+  # vcfbub -l 0 -a 10000 + vcfwave, and path-walk; both merged into bubbles by frontier/heldout.py), HG00733's
+  # 1000 Genomes 30x Illumina reads genotyped with each and scored against its assembly truth. HG00673, which is in
+  # the graph, goes through the same steps as a control.
+  ho-plan:
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    outputs:
+      samples: ${{ steps.p.outputs.samples }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 pipeline/benchmark/tier4/sets.py plan heldout ${{ inputs.panel }} > plan.json
+          echo "samples=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["samples"]))')" >> $GITHUB_OUTPUT
+          python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }}
+
+  ho-pangenie:   # resolve the PanGenie 3.x biocontainer to a digest and check it on a toy panel (with and without '.')
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.r.outputs.image }}
+      missing_ok: ${{ steps.t.outputs.missing_ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          curl -sS -f "https://quay.io/api/v1/repository/biocontainers/pangenie/tag/?limit=100&onlyActiveTags=true" > tags.json
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json, re, sys
+          tags = json.load(open("tags.json"))["tags"]
+          print("tags:", sorted(t["name"] for t in tags), file=sys.stderr)
+          v = [t for t in tags if re.match(r"^3\.\d+\.\d+--", t["name"])]
+          key = lambda t: [int(x) for x in re.findall(r"\d+", t["name"].split("--")[0])] + [int((re.findall(r"_(\d+)$", t["name"]) or ["0"])[0])]
+          t = max(v, key=key)
+          print(f"image=quay.io/biocontainers/pangenie:{t['name']}@{t['manifest_digest']}")
+          PY
+          cat $GITHUB_OUTPUT
+      - id: t
+        run: |
+          IMG="${{ steps.r.outputs.image }}"; docker pull -q "$IMG"
+          python3 pipeline/benchmark/frontier/heldout.py toy $PWD/toy
+          P() { docker run --rm -v $PWD/toy:$PWD/toy -w $PWD/toy "$IMG" "$@"; }
+          P PanGenie-index -v panel_nomissing.vcf -r ref.fa -t 2 -o idx0 && P PanGenie -f idx0 -i reads.fq -s S -j 2 -t 2 -o g0
+          grep -v '^##' toy/g0_genotyping.vcf
+          if P PanGenie-index -v panel.vcf -r ref.fa -t 2 -o idx1 && P PanGenie -f idx1 -i reads.fq -s S -j 2 -t 2 -o g1; then
+            grep -v '^##' toy/g1_genotyping.vcf; echo "missing_ok=1" >> $GITHUB_OUTPUT
+          else echo "missing_ok=0" >> $GITHUB_OUTPUT; fi
+
+  ho-prep:
+    needs: ho-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.ho-plan.outputs.samples) }}
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (pysam, minimap2 2.28)
+        run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+          mkdir -p /home/runner/bin && curl -sSL https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2 \
+            | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
+          echo /home/runner/bin >> $GITHUB_PATH
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: bash pipeline/benchmark/tier4/prep_sample.sh heldout ${{ inputs.panel }} ${{ matrix.sample }} $W/prep
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-prep-${{ matrix.sample }}", path: /home/runner/work4/prep/coords.*.tsv, retention-days: 5 }
+
+  ho-truth:
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: ho-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  ho-reads:   # 1000 Genomes 30x (NYGC, GRCh38 with alts): chr22:18-22 Mb, every chr22 alt contig, and the unplaced unmapped reads
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [HG00733, HG00673]
+    env: { W: /home/runner/work4, S: "${{ matrix.sample }}" }
+    steps:
+      - name: Free disk, samtools (Ubuntu package), the NYGC GRCh38 reference the CRAMs were written against
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -y -q samtools && samtools --version | head -2
+          mkdir -p $W/nygc $W/reads && cd $W/nygc
+          B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
+          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
+            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
+      - name: Extract reads (primary alignments, no duplicates or QC failures)
+        run: |
+          case $S in HG00733) ERR=ERR3988823;; HG00673) ERR=ERR3988814;; esac   # 1000G_698_related_high_coverage.sequence.index
+          C=https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/$ERR/$S.final.cram
+          REF=$W/nygc/GRCh38_full_analysis_set_plus_decoy_hla.fa; cd $W/reads
+          ALTS=$(samtools view -H $C | awk -F'\t' '$1=="@SQ" { sub("SN:", "", $2); if ($2 ~ /^chr22_.*_alt$/) print $2 }' | tr '\n' ' ')
+          echo "alts: $ALTS"
+          samtools view -@ 3 -T $REF -u -F 0xF00 $C chr22:18000001-22000000 $ALTS | samtools fastq -F 0x900 - > region.fq 2> region.log
+          UNM=1
+          timeout 120m bash -c "set -o pipefail; samtools view -@ 3 -T $REF -u -F 0xF00 $C '*' | samtools fastq -F 0x900 - > unmapped.fq 2> unmapped.log" \
+            || { UNM=0; rm -f unmapped.fq; touch unmapped.fq; }
+          python3 -c "import json, sys; n = lambda f: sum(1 for _ in open(f)) // 4
+          json.dump({'cram': '$C', 'samtools': '$(samtools --version | head -1)', 'regions': ['chr22:18000001-22000000'] + '$ALTS'.split(),
+                     'flags_excluded': '0xF00 (secondary, QC fail, duplicate, supplementary)', 'reads_region_and_alts': n('region.fq'),
+                     'unmapped_unplaced_included': bool($UNM), 'reads_unmapped_unplaced': n('unmapped.fq')}, open('reads_$S.json', 'w'), indent=1)"
+          cat reads_$S.json
+          cat region.fq unmapped.fq | gzip -1 > reads.fq.gz && rm region.fq unmapped.fq && ls -l
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-reads-${{ matrix.sample }}", path: /home/runner/work4/reads/reads.fq.gz, retention-days: 5, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-res-reads-${{ matrix.sample }}", path: "/home/runner/work4/reads/reads_*.json", retention-days: 30 }
+
+  ho-build:
+    needs: [ho-plan, ho-prep, ho-pangenie]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, tools (pysam, mappy) and the pinned PGGB image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - uses: actions/download-artifact@v4
+        with: { pattern: "ho-prep-*", path: /home/runner/work4/coords, merge-multiple: true }
+      - name: Monolithic input (GRCh38 plus the panel haplotypes)
+        run: |
+          mkdir -p $W/in $R && $PY pipeline/benchmark/tier4/chunk_fasta.py $W/coords mono chunk_0001 $W/ref/chr22.fa $W/in/r22.fa \
+            --region r22 --chrom chr22 --prefixes $(python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }})
+          grep '>' $W/in/r22.fa; du -h $W/in/r22.fa
+      - name: PGGB, monolithic, -p 98 -s 10000 -k 47 (Tier 4 p98)
+        run: |
+          sed -e "s/minimum_identity: 90/minimum_identity: 98/" -e 's/segment_length: 5000/segment_length: 10000/' \
+              -e "s/match_length: 29/match_length: 47/" config/pipeline.yaml > $W/pipeline_alt.yaml
+          grep -q "minimum_identity: 98" $W/pipeline_alt.yaml && grep -q "match_length: 47" $W/pipeline_alt.yaml
+          PIPELINE_CONFIG=$W/pipeline_alt.yaml $PY scripts/run_pggb.py $W/in/r22.fa $W/build 4
+          cp $W/build/run_metadata.json $R/pggb.json
+      - name: Panels from the one graph (vg deconstruct + vcfbub -l 0 -a 10000 + vcfwave; path-walk), merged into bubbles
+        run: |
+          START=$(head -1 $W/in/r22.fa | sed 's/.*://; s/-.*//')
+          $PY -c "import sys; sys.path.insert(0, 'pipeline/benchmark/tier3'); from score_vs_truth import graph_vcf
+          graph_vcf('$W/build/final.gfa', '$R/deconstruct.vcf', 'chr22', $START, '$W/ref/chr22.fa', '-l 0 -a 10000')"
+          $PY pipeline/benchmark/frontier/pathwalk_call.py $W/build/final.gfa $R/pathwalk.vcf 2> $R/pathwalk.log || { cat $R/pathwalk.log; exit 1; }
+          tail -4 $R/pathwalk.log
+          MM=$([ "${{ needs.ho-pangenie.outputs.missing_ok }}" = 1 ] && echo 0.2 || echo 0)
+          for p in deconstruct pathwalk; do
+            $PY pipeline/benchmark/frontier/heldout.py bubbles $R/$p.vcf $W/ref/chr22.fa $R/$p.bubbles.vcf $R/$p.alleles.tsv \
+              --max-missing $MM --json $R/panel_$p.json
+          done
+          ls -l $R
+      - uses: actions/upload-artifact@v4
+        with: { name: ho-panels, path: /home/runner/work4/res/, retention-days: 30 }
+
+  ho-genotype:
+    needs: [ho-pangenie, ho-build, ho-reads, ho-truth]
+    name: genotype ${{ matrix.sample }} ${{ matrix.panel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [HG00733, HG00673]
+        panel: [deconstruct, pathwalk]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res, S: "${{ matrix.sample }}", P: "${{ matrix.panel }}",
+           IMG: "${{ needs.ho-pangenie.outputs.image }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+          docker pull -q "$IMG"
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - uses: actions/download-artifact@v4
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        with: { name: "ho-reads-${{ matrix.sample }}", path: /home/runner/work4/reads }
+      - uses: actions/download-artifact@v4
+        with: { name: ho-truth, path: /home/runner/work4 }
+      - name: PanGenie (index the panel, genotype the reads)
+        run: |
+          mkdir -p $W/idx $W/geno $R && gunzip $W/reads/reads.fq.gz
+          D() { docker run --rm -v $W:$W "$IMG" "$@"; }
+          D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/ref/chr22.fa -t 4 -o $W/idx/$P 2> $W/geno/index.log || { tail -40 $W/geno/index.log; exit 1; }
+          D PanGenie -f $W/idx/$P -i $W/reads/reads.fq -s $S -j 4 -t 4 -o $W/geno/${S}_$P 2> $W/geno/geno.log || { tail -40 $W/geno/geno.log; exit 1; }
+          tail -25 $W/geno/geno.log; grep -v '^#' $W/geno/${S}_${P}_genotyping.vcf | wc -l
+      - name: Back to the panel's own calls; score against the assembly truth
+        run: |
+          G=$W/geno/${S}_${P}_genotyping.vcf
+          $PY pipeline/benchmark/frontier/heldout.py primitives $G $W/panels/$P.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
+          $PY pipeline/benchmark/frontier/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$P.alleles.tsv $R/score_${S}_$P.json \
+            --sample $S --truth $W/truth/r22 --truth-sv $W/truthsv/r22 --ref $W/ref/chr22.fa --chrom chr22 \
+            --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
+          rm -rf $R/score_${S}_${P}_work; cp $G $R/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ho-res-${{ matrix.sample }}-${{ matrix.panel }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  ho-summary:
+    needs: [ho-pangenie, ho-genotype]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-heldout' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "ho-res-*", path: res, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: ho-panels, path: res/panels }
+      - name: Summary
+        run: |
+          OUT=frontier_heldout_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/heldout.py summarize res $OUT --set run ${{ github.run_id }} \
+            --set panel_haplotypes ${{ inputs.panel }} --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set pangenie_missing_alleles_ok "${{ needs.ho-pangenie.outputs.missing_ok }}" \
+            --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes"
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier held-out run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-heldout-rep${{ inputs.rep }}", path: "frontier_heldout_*.json", retention-days: 90 }
