@@ -617,7 +617,7 @@ jobs:
           echo "samples=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["samples"]))')" >> $GITHUB_OUTPUT
           python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }}
 
-  ho-pangenie:   # resolve the PanGenie 3.x biocontainer to a digest and check it on a toy panel (with and without '.')
+  ho-pangenie:   # PanGenie biocontainer 4.2.1 (the one active quay.io tag on 2026-11-29), resolved to its digest; toy panel with and without '.'
     if: inputs.stage == 'frontier-heldout'
     runs-on: ubuntu-latest
     outputs:
@@ -627,22 +627,15 @@ jobs:
       - uses: actions/checkout@v4
       - id: r
         run: |
-          curl -sS -f "https://quay.io/api/v1/repository/biocontainers/pangenie/tag/?limit=100&onlyActiveTags=true" > tags.json
-          python3 - <<'PY' >> $GITHUB_OUTPUT
-          import json, re, sys
-          tags = json.load(open("tags.json"))["tags"]
-          print("tags:", sorted(t["name"] for t in tags), file=sys.stderr)
-          v = [t for t in tags if re.match(r"^3\.\d+\.\d+--", t["name"])]
-          key = lambda t: [int(x) for x in re.findall(r"\d+", t["name"].split("--")[0])] + [int((re.findall(r"_(\d+)$", t["name"]) or ["0"])[0])]
-          t = max(v, key=key)
-          print(f"image=quay.io/biocontainers/pangenie:{t['name']}@{t['manifest_digest']}")
-          PY
-          cat $GITHUB_OUTPUT
+          TAG=4.2.1--h077b44d_0
+          D=$(curl -sS -f "https://quay.io/api/v1/repository/biocontainers/pangenie/tag/?specificTag=$TAG" | python3 -c "import json, sys; print(json.load(sys.stdin)['tags'][0]['manifest_digest'])")
+          echo "image=quay.io/biocontainers/pangenie:$TAG@$D" | tee -a $GITHUB_OUTPUT
       - id: t
         run: |
           IMG="${{ steps.r.outputs.image }}"; docker pull -q "$IMG"
           python3 pipeline/benchmark/frontier/heldout.py toy $PWD/toy
           P() { docker run --rm -v $PWD/toy:$PWD/toy -w $PWD/toy "$IMG" "$@"; }
+          P PanGenie-index -h 2>&1 | head -40 || true; P PanGenie -h 2>&1 | head -60 || true
           P PanGenie-index -v panel_nomissing.vcf -r ref.fa -t 2 -o idx0 && P PanGenie -f idx0 -i reads.fq -s S -j 2 -t 2 -o g0
           grep -v '^##' toy/g0_genotyping.vcf
           if P PanGenie-index -v panel.vcf -r ref.fa -t 2 -o idx1 && P PanGenie -f idx1 -i reads.fq -s S -j 2 -t 2 -o g1; then

@@ -87,6 +87,7 @@ def test_primitives_from_bubble_genotypes(tmp_path):
 
 
 def test_intersect_beds_and_ceiling(tmp_path):
+    pytest.importorskip("pysam")   # ceiling() goes through tier3/score_vs_truth.py, which imports pysam
     a, b = tmp_path / "a.bed", tmp_path / "b.bed"
     a.write_text("chr1\t0\t100\nchr1\t200\t300\n")
     b.write_text("chr1\t50\t250\n")
