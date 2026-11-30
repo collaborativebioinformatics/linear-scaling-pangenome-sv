@@ -212,3 +212,21 @@ The first run dropped bubbles with more than 20% of panel haplotypes missing. Th
 | SV F1 (35 truth SVs) | 0.582 | 0.783 | 0.882 |
 
 The filter explained about two thirds of the original gap. Inside the SDs, path-walk still leads after the rerun: F1 0.947 vs 0.914, and the panel ceiling is 0.940 vs 0.887. These are still single-sample numbers with no interval, and the unfiltered numbers are the ones to quote.
+
+## Three samples held out (run 46365370981)
+
+`leave_out = HG00673`, `max_missing = 1`; panel of 19 release 2 samples (38 haplotypes), a fresh PGGB build of the same 22q11.2 region. HG00733 and HG00673 are scored against their assembly truth; HG002 is scored against GIAB Q100 v5.0q, which does not come from our pipeline. `docs/frontier_runs/frontier_heldout_reploo3.json`.
+
+| Held out | Panel | F1, all | F1, inside SDs | GT concordance, SDs | Panel ceiling, SDs | SV F1 |
+|---|---|---|---|---|---|---|
+| HG00733 | deconstruct | 0.934 | 0.917 | 0.922 | 0.892 | 0.781 |
+| HG00733 | path-walk | 0.948 | 0.951 | 0.925 | 0.947 | 0.787 |
+| HG00673 | deconstruct | 0.942 | 0.909 | 0.867 | 0.866 | 0.655 |
+| HG00673 | path-walk | 0.954 | 0.942 | 0.929 | 0.935 | 0.663 |
+| HG002 (GIAB) | deconstruct | 0.783 | 0.809 | 0.765 | 0.922 | 0.536 |
+| HG002 (GIAB) | path-walk | 0.793 | 0.803 | 0.678 | 0.955 | 0.640 |
+
+- **HG00733 replicates.** On a new graph and a smaller panel, the in-SD gap is 0.917 vs 0.951, against 0.914 vs 0.947 in the fairness rerun.
+- **HG00673, newly held out, shows the same gap.** In-SD F1 0.909 vs 0.942, and genotype concordance inside SDs 0.867 vs 0.929, the largest genotype difference so far.
+- **HG002 does not answer the question yet.** Recall is about 0.70 inside and outside SDs, though the panel ceiling is above 0.92, so the reads limit it, not the panels. The GIAB 60x file gave 561,095 region reads after subsampling, against about 900,000 for the 1000 Genomes samples: the 67x estimate came from one 1 kb window, so the sample ran at roughly 19x. The 2014 HiSeq reads also brought 34.8 million unmapped reads (about 100,000 for the others). GIAB's benchmark also covers only 399 SD variants here (about 1,600 to 1,700 for the assembly truths), because v5.0q excludes much of 22q11.2's duplicated sequence. HG002 is being rerun with the read count matched to the other samples.
+- SV counts stay small (34 to 47 truth SVs per sample); the SV column is for direction only.

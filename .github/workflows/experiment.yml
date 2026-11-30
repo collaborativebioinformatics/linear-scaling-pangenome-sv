@@ -690,7 +690,7 @@ jobs:
         with: { name: ho-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
 
   ho-reads:   # 1000 Genomes 30x (NYGC, GRCh38 with alts): chr22:18-22 Mb, every chr22 alt contig, and the unplaced unmapped reads.
-    # HG002 (not in 1000 Genomes): GIAB's NHGRI HiSeq 2x148 novoalign BAM (GRCh38 without alts, about 67x), subsampled to about 30x
+    # HG002 (not in 1000 Genomes): GIAB's NHGRI HiSeq 2x148 novoalign BAM (GRCh38 without alts), subsampled to the 1000 Genomes samples' region read count
     # by read name, same region and unmapped reads; it is scored against GIAB Q100 v5.0q, a truth set independent of our pipeline.
     if: inputs.stage == 'frontier-heldout'
     runs-on: ubuntu-latest
@@ -714,7 +714,7 @@ jobs:
           SUB=""
           case $S in
             HG00733) ERR=ERR3988823;; HG00673) ERR=ERR3988814;;   # 1000G_698_related_high_coverage.sequence.index
-            HG002) SUB="-s 42.45";;   # 60x file, measured ~67x at chr22:20 Mb; seed 42, keep 45% of read names
+            HG002) SUB="-s 42.72";;   # 0.45 gave 561,095 region reads (run 46365370981); 0.72 matches the ~900,000 of the 1000G samples
           esac
           if [ $S = HG002 ]; then
             C=https://ftp.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam
