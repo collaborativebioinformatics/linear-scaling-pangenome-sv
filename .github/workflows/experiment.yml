@@ -970,8 +970,10 @@ jobs:
             D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/small.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log || { tail -30 $W/res/index_$P.log; exit 1; }
           fi
           T1=$(date +%s); kill $M; tail -15 $W/res/index_$P.log; ls -l $W/idx; du -sh $W/idx
-          python3 -c "import json; json.dump({'reference': '$REFNAME', 'jellyfish_hash': $E, 'wall_seconds': $T1 - $T0, 'fallback_reason': '$NOTE' or None,
-            'host_mem_peak_mb': max(map(int, open('$W/mem.log').read().split() or [0])), 'image': '$IMG'}, open('$W/res/index_$P.json', 'w'), indent=1)"
+          export REFNAME E NOTE WALL=$((T1 - T0))
+          python3 -c "import json, os; e = os.environ; json.dump({'reference': e['REFNAME'], 'jellyfish_hash': int(e['E']), 'wall_seconds': int(e['WALL']),
+            'full_grch38_attempt': e['NOTE'] or 'succeeded', 'host_mem_peak_mb': max(map(int, open(e['W'] + '/mem.log').read().split() or [0])),
+            'image': e['IMG']}, open(e['W'] + '/res/index_' + e['P'] + '.json', 'w'), indent=1)"
           cat $W/res/index_$P.json
       - uses: actions/upload-artifact@v4
         with: { name: "re-index-${{ matrix.panel }}", path: /home/runner/work4/idx/, retention-days: 5, compression-level: 1 }

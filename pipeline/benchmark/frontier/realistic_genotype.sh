@@ -74,10 +74,11 @@ else
   run_recruit || { kill $MEM; exit 1; }
 fi
 T1=$(date +%s); kill $MEM
+export FALLBACK
 python3 - <<PY
-import json
-n = lambda p: int(open(p).read().split()[0]) if __import__("os").path.exists(p) and open(p).read().split() else None
-json.dump({"reads_url": "$URL", "subsample": "$SUB", "mode_requested": "$MODE", "mode_ran": "$RAN", "fallback": "$FALLBACK" or None,
+import json, os
+n = lambda p: int(open(p).read().split()[0]) if os.path.exists(p) and open(p).read().split() else None
+json.dump({"reads_url": "$URL", "subsample": "$SUB", "mode_requested": "$MODE", "mode_ran": "$RAN", "fallback": os.environ["FALLBACK"] or None,
            "samtools": "$(samtools --version | head -1)", "flags_excluded": "0xF00 (secondary, QC fail, duplicate, supplementary)",
            "reads_streamed": n("$G/nreads"), "reads_recruited": n("$G/nreads_recruited"),
            "wall_seconds": $T1 - $T0, "host_mem_peak_mb": max(map(int, open("$G/mem.log").read().split() or [0]))},
