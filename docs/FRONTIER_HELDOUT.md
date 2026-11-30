@@ -1,0 +1,200 @@
+# Frontier held-out test: PanGenie panels from path-walk and from vg deconstruct, on a sample not in the graph
+
+Gate review must-fix 2 ([FRONTIER_GATE1_REVIEW.md](FRONTIER_GATE1_REVIEW.md)): every haplotype scored so far
+was in the graph, so path-walk was in part reading back its own input. The use that matters for a reference
+pangenome is genotyping a new sample from short reads. This test builds the 22q11.2 graph without HG00733,
+makes two PanGenie panels from that one graph, genotypes HG00733's Illumina reads with each, and scores the
+genotypes against HG00733's assembly truth.
+
+Question: inside the 22q11.2 segmental duplications (chr22:18.6-21.5 Mb, `sets.py` r22), does a panel
+made by path-walk calling give better genotypes for a held-out sample than a panel made by vg deconstruct?
+
+Run summary: [`frontier_runs/frontier_heldout_rep1.json`](frontier_runs/frontier_heldout_rep1.json)
+(workflow stage `frontier-heldout`, run 46289852817). Every number below is from that file.
+
+## Design
+
+**Panel samples.** [`tier4/haps_heldout.tsv`](../pipeline/benchmark/tier4/haps_heldout.tsv): 20 HPRC
+release 2 samples (40 haplotypes) whose two haplotypes each cover chr22:18.55-21.55 Mb with one
+minigraph-cactus GRCh38 chain. The selection is Tier 2's
+[`select_samples.py`](../pipeline/benchmark/tier2/select_samples.py) run on r22 (default 50 kb pad):
+213 of the 217 release 2 samples listed in the HPRC bucket on 2026-11-29 were eligible. The order is
+HG00733, HG00673, then the seeded draw (seed 1); HG00733 was then removed, leaving HG00673 and 19 drawn
+samples. HG00733's parents (HG00731, HG00732) are not in the panel. HG002 is not in it.
+(The release index CSV lives on GitHub, which this container cannot reach, so the assembly-to-haplotype
+table was rebuilt from the bucket listing: `pat`/`hap1` is haplotype 1, `mat`/`hap2` is haplotype 2, as
+in `haps_hard.tsv`.)
+
+**Graph.** One monolithic PGGB build of GRCh38 chr22:18.6-21.5 Mb plus the 40 panel haplotype slices
+(Tier 4 projection with `prep_sample.sh` and `chunk_fasta.py`), `pggb -p 98 -s 10000 -k 47` with the
+repository's numeric `-B 100000000`, pinned PGGB v0.6.0 image. All 20 samples fitted on one runner, so
+no smaller panel was needed: 41 paths, 4,440.8 s wall, 16,541.3 CPU s, peak RSS 10,559.9 MB on a 4-vCPU,
+16 GB runner.
+
+**Two panels from the same graph.**
+- *deconstruct*: `vg deconstruct -P GRCh38 -a`, `vcfbub -l 0 -a 10000`, `vcfwave -I 1000`
+  (`score_vs_truth.graph_vcf`, as in every earlier deconstruct score).
+- *path-walk*: [`pathwalk_call.py`](../pipeline/benchmark/frontier/pathwalk_call.py) on every panel
+  haplotype (with the inversion fix from [FRONTIER_VALIDATION.md](FRONTIER_VALIDATION.md)).
+
+Both are phased per-haplotype records that can overlap. PanGenie needs non-overlapping multi-allelic
+bubbles, so both go through the same converter,
+[`heldout.py bubbles`](../pipeline/benchmark/frontier/heldout.py): records that overlap or lie closer
+than 31 bp (PanGenie's k-mer size) form one bubble; each haplotype's allele is GRCh38 over the bubble with
+that haplotype's own records applied; the distinct sequences are the ALT alleles; one GRCh38 base anchors
+each bubble. A haplotype that is `.` at any merged record is `.` in the bubble, and bubbles with more than
+20% of haplotypes missing are dropped, the filter HPRC applied before PanGenie. A side table keeps which
+original records make each allele. No script was copied from PanGenie or the HGSVC pipelines: GitHub
+pages are not reachable from this container, so the converter was written here from PanGenie's stated
+input requirements (phased, multi-sample, non-overlapping, sequence-resolved) and checked on a toy panel
+(below). Unit tests: `tests/test_heldout.py`.
+
+**Reads.** 1000 Genomes 30x NovaSeq CRAMs (NYGC, GRCh38 with alt contigs, decoys and HLA), from the
+`1000genomes` S3 bucket: HG00733 is ERR3988823, HG00673 is ERR3988814 (both in the 698 related-samples
+set). Extracted with samtools 1.22.1: reads aligned to chr22:18,000,001-22,000,000, every read aligned to
+the nine chr22 alt contigs, and the unplaced unmapped reads (`*`); secondary, supplementary, duplicate
+and QC-fail records excluded (`-F 0xF00`). Read counts are in the JSON (`reads`).
+
+**Genotyping.** PanGenie 4.2.1 (biocontainer `quay.io/biocontainers/pangenie:4.2.1--h077b44d_0`, pinned by
+digest in the JSON), `PanGenie-index` on the panel and chr22, then `PanGenie` on the reads with default
+settings except the jellyfish hash size (`-e 400000000`; the default 3e9 needs 17 GB). Before the long
+jobs, the same image genotyped a toy panel with and without a `.` allele correctly. No genotype-quality
+filter was applied.
+
+**Scoring.** `heldout.py primitives` maps each bubble genotype back to the panel's own records (a record
+on both called alleles is 1/1, on one is 0/1). `heldout.py score` makes HG00733's diploid truth from the
+two haplotype truth sets of `tier4/truth.sh` (dipcall-style calls from HPRC's winnowmap GRCh38
+alignments), inside the intersection of the two haplotypes' callable BEDs, and runs `truvari bench` with
+`tier3/score_vs_truth.py`'s settings (left-aligned with bcftools norm, `--pick multi --refdist 500
+--pctseq 0.7 --pctsize 0.7`; SVs at 50 bp and up). Calls are split by GIAB v3.3 segmental duplications.
+Genotype concordance is the share of matched calls whose zygosity matches the truth (truvari `GTMatch`).
+The panel ceiling is the share of truth variants whose normalised allele (position, REF, ALT after
+bcftools norm) is exactly one of the panel's alleles, so a panel cannot be expected to recall more than
+that in exact terms (truvari's looser matching can exceed it slightly for indels and SVs).
+
+## Panels
+
+Both panels come from the same 41-path graph and cover the same 40 haplotypes.
+
+| | deconstruct | path-walk |
+|---|---|---|
+| Input records (per-haplotype calls) | 31,349 | 29,968 |
+| Clusters after merging | 15,546 | 14,864 |
+| Dropped: more than 20% of haplotypes missing | 795 | 0 |
+| Bubbles given to PanGenie | 14,751 | 14,864 |
+| ALT alleles | 23,638 | 23,723 |
+| Records left out of a haplotype's allele because they overlap one already applied | 1 | 3,829 |
+| Distinct normalised alleles (for the ceiling) | 24,657 | 29,463 |
+
+Two converter effects work against each panel and should be read with the results. The missing-allele
+filter removed 795 deconstruct bubbles (haplotypes that do not traverse a snarl are `.` in vg's output);
+path-walk writes no `.`. In the other direction, 3,829 path-walk records overlapped another record of the
+same haplotype (for example an SNV and an indel anchored on the same base) and were left out of that
+haplotype's allele, so they could not be genotyped; this removes path-walk alleles and cannot add any.
+
+## Reads
+
+| Sample | Reads on chr22:18-22 Mb and the chr22 alt contigs | Unplaced unmapped reads |
+|---|---|---|
+| HG00733 (held out) | 922,123 | 97,524 |
+| HG00673 (in the graph) | 883,452 | 136,654 |
+
+## Results: HG00733, not in the graph
+
+Diploid scoring inside HG00733's callable region (2,401,692 bp, both haplotypes callable). SD = inside a
+GIAB v3.3 segmental duplication.
+
+| All sizes | deconstruct panel | path-walk panel |
+|---|---|---|
+| F1, all | 0.9130 | 0.9480 |
+| F1, inside SDs | 0.8538 | 0.9465 |
+| F1, outside SDs | 0.9381 | 0.9487 |
+| Recall / precision, inside SDs | 0.7959 / 0.9208 | 0.9401 / 0.9531 |
+| Recall / precision, outside SDs | 0.9132 / 0.9644 | 0.9389 / 0.9587 |
+| TP / FN (truth), inside SDs | 1,248 / 320 | 1,474 / 94 |
+| FP (calls), inside SDs | 105 | 72 |
+| Genotype concordance, all matched calls | 0.9663 (4,238 / 4,386) | 0.9611 (4,595 / 4,781) |
+| Genotype concordance, inside SDs | 0.9197 (1,122 / 1,220) | 0.9275 (1,356 / 1,462) |
+
+| SVs (50 bp and up) | deconstruct panel | path-walk panel |
+|---|---|---|
+| Truth SVs in truvari's SV pass (inside SDs) | 34 (13) | 34 (13) |
+| TP / FN, all | 17 / 17 | 22 / 12 |
+| F1, all | 0.5818 | 0.6725 |
+| TP / FN, inside SDs | 2 / 11 | 7 / 6 |
+| F1, inside SDs | 0.2353 | 0.5419 |
+
+(Truvari's SV pass counts 34 truth SVs, TP + FN; the ceiling table counts truth variants with a REF/ALT
+length difference of 50 bp or more by start position and finds 35, 14 in SDs.)
+
+**Panel ceiling** (share of HG00733's truth variants whose exact normalised allele is in the panel):
+
+| | deconstruct panel | path-walk panel |
+|---|---|---|
+| All sizes, all | 0.8492 (4,337 / 5,107) | 0.9344 (4,772 / 5,107) |
+| All sizes, inside SDs | 0.7489 (1,175 / 1,569) | 0.9414 (1,477 / 1,569) |
+| All sizes, outside SDs | 0.8937 (3,162 / 3,538) | 0.9313 (3,295 / 3,538) |
+| SVs, all | 0.3429 (12 / 35) | 0.4857 (17 / 35) |
+| SVs, inside SDs | 0.1429 (2 / 14) | 0.3571 (5 / 14) |
+
+Most of the SD difference is in what the panel contains. Inside SDs the deconstruct panel holds 0.7489 of
+HG00733's alleles exactly and the path-walk panel 0.9414; PanGenie's SD recall (0.7959 and 0.9401) sits close
+to each ceiling. Where both panels hold an allele, PanGenie's genotypes are about equally good: SD
+genotype concordance 0.9197 against 0.9275, and overall 0.9663 against 0.9611 (deconstruct slightly
+higher). Precision inside SDs is also higher with the path-walk panel (0.9531 against 0.9208), so the
+extra recall did not come with more false calls there. Outside SDs the two panels are close (F1 0.9381
+against 0.9487).
+
+## In-graph control: HG00673 (its haplotypes are in the panel)
+
+Same steps; HG00673 is labelled `in_graph_control` in the JSON. Callable region 2,430,343 bp.
+
+| | deconstruct panel | path-walk panel |
+|---|---|---|
+| F1, all | 0.9313 | 0.9749 |
+| F1, inside SDs | 0.8557 | 0.9617 |
+| F1, outside SDs | 0.9677 | 0.9817 |
+| Genotype concordance, inside SDs | 0.8876 | 0.9420 |
+| SV F1, all (TP / FN) | 0.4671 (13 / 21) | 0.6725 (22 / 12) |
+| Panel ceiling, all / inside SDs | 0.8736 / 0.7506 | 0.9674 / 0.9553 |
+
+For each panel the held-out sample scores below the in-graph sample (overall F1 0.9130 against 0.9313 with
+deconstruct, 0.9480 against 0.9749 with path-walk), as expected when the sample's own haplotypes are not
+in the panel. The ordering of the two panels is the same in both samples.
+
+## What this does and does not show
+
+In this one test, a PanGenie panel built from path-walk calls genotyped a sample that is not in the graph
+better inside the 22q11.2 SDs than a panel built from vg deconstruct (F1 0.9465 against 0.8538), mainly
+because the path-walk panel contains more of the sample's alleles (ceiling 0.9414 against 0.7489). This
+answers the gate review's objection that path-walk was only reading back haplotypes stored in the graph:
+HG00733's haplotypes were not in it, and the truth is HG00733's own assembly.
+
+Limits:
+- **One held-out sample, one locus, one graph setting** (22q11.2, 40 haplotypes, `-p 98 -s 10000 -k 47`,
+  one PanGenie version with default settings and no GQ filter). No interval can be put on the difference;
+  the second sample is an in-graph control, not a replicate.
+- **The truth is still alignment-based.** HG00733's truth is dipcall-style calling from HPRC's winnowmap
+  alignments, and path-walk places sequence by colinear chaining, which is a similar rule (gate review
+  must-fix 1). That risk is smaller here, because PanGenie genotypes from read k-mers and the panel holds
+  other people's haplotypes, but alleles placed the same way by path-walk and by winnowmap still count as
+  matches. Only the callable part of the region is scored (2,401,692 bp for HG00733); SD
+  sequence that the truth cannot call is not assessed.
+- **Reads were restricted** to chr22:18-22 Mb, the chr22 alt contigs and the unplaced unmapped reads.
+  Reads from paralogous sequence elsewhere in the genome (for example LCR22 copies distal to 22 Mb) are
+  absent, which makes PanGenie's k-mer counts cleaner than a whole-genome run would. This applies to both
+  panels equally but may raise both sets of numbers.
+- **Converter choices** (31 bp merge distance, the 20% missing-allele filter, overlapping records left
+  out) are ours, not taken from PanGenie's or HGSVC's scripts; they cut 795 deconstruct bubbles and 3,829
+  path-walk records (above). A rerun without the missing filter, or with deconstruct bubbles passed to
+  PanGenie unsplit, would show how much of the deconstruct ceiling gap they explain.
+- **SV counts are small** (34 truth SVs in truvari's SV pass, 13 of them in SDs); the SV rows are counts, not rates to quote.
+- The ceiling is exact-allele; truvari matching is looser, so recall can exceed it slightly (deconstruct
+  SD recall 0.7959 against ceiling 0.7489).
+
+## Runs
+
+- 46289102261: cancelled; no PanGenie 3.x biocontainer tag was active on quay.io (only 4.2.1).
+- 46289227325: PanGenie 4.2.1 stopped on the toy panel (default jellyfish hash asked for 17 GB); reads,
+  truth and projection jobs completed. Its partial summary was overwritten by the next run.
+- 46289852817: complete; `frontier_heldout_rep1.json`.
