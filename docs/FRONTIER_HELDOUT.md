@@ -228,5 +228,22 @@ The filter explained about two thirds of the original gap. Inside the SDs, path-
 
 - **HG00733 replicates.** On a new graph and a smaller panel, the in-SD gap is 0.917 vs 0.951, against 0.914 vs 0.947 in the fairness rerun.
 - **HG00673, newly held out, shows the same gap.** In-SD F1 0.909 vs 0.942, and genotype concordance inside SDs 0.867 vs 0.929, the largest genotype difference so far.
-- **HG002 does not answer the question yet.** Recall is about 0.70 inside and outside SDs, though the panel ceiling is above 0.92, so the reads limit it, not the panels. The GIAB 60x file gave 561,095 region reads after subsampling, against about 900,000 for the 1000 Genomes samples: the 67x estimate came from one 1 kb window, so the sample ran at roughly 19x. The 2014 HiSeq reads also brought 34.8 million unmapped reads (about 100,000 for the others). GIAB's benchmark also covers only 399 SD variants here (about 1,600 to 1,700 for the assembly truths), because v5.0q excludes much of 22q11.2's duplicated sequence. HG002 is being rerun with the read count matched to the other samples.
+- **HG002 does not answer the question yet.** Recall is about 0.70 inside and outside SDs, though the panel ceiling is above 0.92, so the reads limit it, not the panels. The GIAB 60x file gave 561,095 region reads after subsampling, against about 900,000 for the 1000 Genomes samples: the 67x estimate came from one 1 kb window, so the sample ran at roughly 19x. The 2014 HiSeq reads also brought 34.8 million unmapped reads (about 100,000 for the others). GIAB's benchmark also covers only 399 SD variants here (about 1,600 to 1,700 for the assembly truths), because v5.0q excludes much of 22q11.2's duplicated sequence. HG002 was rerun with the read count matched to the other samples (next section).
 - SV counts stay small (34 to 47 truth SVs per sample); the SV column is for direction only.
+
+## Replicate with HG002 at matched read depth (run 46382662330)
+
+Same design, a third PGGB build; HG002 subsampled at 0.72, which gave 899,154 region reads (HG00673 883,452, HG00733 922,123). `docs/frontier_runs/frontier_heldout_reploo3b.json`.
+
+| Held out | Panel | F1, all | F1, inside SDs | GT concordance, SDs | Panel ceiling, SDs | SV F1 |
+|---|---|---|---|---|---|---|
+| HG00733 | deconstruct | 0.935 | 0.915 | 0.917 | 0.892 | 0.715 |
+| HG00733 | path-walk | 0.948 | 0.944 | 0.923 | 0.945 | 0.756 |
+| HG00673 | deconstruct | 0.941 | 0.911 | 0.877 | 0.869 | 0.590 |
+| HG00673 | path-walk | 0.953 | 0.943 | 0.912 | 0.943 | 0.746 |
+| HG002 (GIAB) | deconstruct | 0.789 | 0.814 | 0.773 | 0.925 | 0.523 |
+| HG002 (GIAB) | path-walk | 0.800 | 0.816 | 0.732 | 0.955 | 0.601 |
+
+**Across five held-out measurements on assembly truth** (HG00733 on three graphs, HG00673 on two), the in-SD F1 gap is 0.029 to 0.034 every time: deconstruct 0.909-0.917, path-walk 0.942-0.951. The replicates measure graph-build noise, not new people, so this is two samples, not five.
+
+**HG002 against GIAB shows no in-SD difference** (0.814 vs 0.816) and lower path-walk genotype concordance (0.732 vs 0.773). Matching read depth did not lift recall (0.76 in and out of SDs, ceiling 0.92), so depth was not the cause. The suspect is the read set itself: the GIAB file's unplaced bin held 55.6 million reads (about 2.7x of the genome) against about 100,000 in the 1000 Genomes CRAMs, which would inflate PanGenie's counts for any panel k-mer that also occurs elsewhere in the genome, and the SDs are exactly such sequence. A rerun with region reads only for HG002 tests that. Until it is in, the honest reading is that the one independent-truth check does not yet support the path-walk advantage, and GIAB's benchmark only reaches 399 SD variants here.

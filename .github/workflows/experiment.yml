@@ -726,8 +726,12 @@ jobs:
           echo "alts: $ALTS"
           samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C chr22:18000001-22000000 $ALTS | samtools fastq -F 0x900 - > region.fq 2> region.log
           UNM=1
+          # HG002: the GIAB file's unplaced bin held 55.6 million reads (about 2.7x of the genome, against ~100,000 in
+          # the 1000G CRAMs), which inflates k-mer counts shared with other loci; region reads only (run 46382662330)
+          if [ $S = HG002 ]; then UNM=0; touch unmapped.fq; else
           timeout 120m bash -c "set -o pipefail; samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C '*' | samtools fastq -F 0x900 - > unmapped.fq 2> unmapped.log" \
             || { UNM=0; rm -f unmapped.fq; touch unmapped.fq; }
+          fi
           python3 -c "import json, sys; n = lambda f: sum(1 for _ in open(f)) // 4
           json.dump({'cram': '$C', 'subsample': '$SUB', 'samtools': '$(samtools --version | head -1)', 'regions': ['chr22:18000001-22000000'] + '$ALTS'.split(),
                      'flags_excluded': '0xF00 (secondary, QC fail, duplicate, supplementary)', 'reads_region_and_alts': n('region.fq'),
