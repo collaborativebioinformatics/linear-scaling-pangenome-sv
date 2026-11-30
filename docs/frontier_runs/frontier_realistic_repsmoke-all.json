@@ -1,0 +1,158 @@
+{
+ "panels": {
+  "deconstruct": {
+   "records": 31324,
+   "clusters": 15494,
+   "bubbles": 15489,
+   "alleles": 25077,
+   "conflicts_skipped": 1,
+   "no_alt": 5,
+   "haplotypes": 38,
+   "samples": [
+    "HG00232",
+    "HG00344",
+    "HG00597",
+    "HG00706",
+    "HG01071",
+    "HG01433",
+    "HG01960",
+    "HG02514",
+    "HG02559",
+    "HG02886",
+    "HG03017",
+    "HG03130",
+    "HG03195",
+    "HG03742",
+    "NA18570",
+    "NA20346",
+    "NA20503",
+    "NA20809",
+    "NA20905"
+   ]
+  },
+  "pathwalk": {
+   "records": 29806,
+   "clusters": 14865,
+   "bubbles": 14865,
+   "alleles": 23637,
+   "conflicts_skipped": 4262,
+   "haplotypes": 38,
+   "samples": [
+    "HG00232",
+    "HG00344",
+    "HG00597",
+    "HG00706",
+    "HG01071",
+    "HG01433",
+    "HG01960",
+    "HG02514",
+    "HG02559",
+    "HG02886",
+    "HG03017",
+    "HG03130",
+    "HG03195",
+    "HG03742",
+    "NA18570",
+    "NA20346",
+    "NA20503",
+    "NA20809",
+    "NA20905"
+   ]
+  }
+ },
+ "reads": {},
+ "index": {},
+ "samples": {},
+ "pggb": {
+  "cpu_seconds": 24571.5,
+  "peak_rss_mb": 10265.7,
+  "method": "pggb",
+  "container": "ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474",
+  "image_tag": "v0.6.0",
+  "num_paths": 39,
+  "threads": 4,
+  "instance_type": "local",
+  "vcpus": 4,
+  "wall_seconds": 6665.8,
+  "start_timestamp": "2026-11-30T10:58:39",
+  "stop_timestamp": "2026-11-30T12:49:44",
+  "status": "completed",
+  "final_gfa": "/home/runner/work4/build/final.gfa",
+  "gfa_size_bytes": 80516993,
+  "full_command": "docker run --rm -v /home/runner/work4/in:/data/input -v /home/runner/work4/build:/data/output ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474 bash -lc samtools faidx /data/input/r22.fa && /usr/bin/time -v -o /data/output/time_v.txt pggb -i /data/input/r22.fa -o /data/output -t 4 -n 39 -p 98 -s 10000 -K 19 -k 47 -j 0 -e 0 -B 100000000",
+  "config_sha256": "",
+  "pggb_params": {
+   "minimum_identity": 98,
+   "segment_length": 10000,
+   "mash_kmer": 19,
+   "match_length": 47,
+   "path_jump_max": 0,
+   "edge_jump_max": 0,
+   "transclose_batch": 100000000
+  }
+ },
+ "toy_multichrom": {
+  "bubbles": {
+   "1000": {
+    "single_UK": "32",
+    "multi_UK": "32"
+   },
+   "2000": {
+    "single_UK": "32",
+    "multi_UK": "16"
+   }
+  },
+  "copied_bubble_kmers_flagged_nonunique": true,
+  "control_bubble_unchanged": true
+ },
+ "run": 46489485750,
+ "panels_from_run": 46403695658,
+ "panel_haplotypes": 40,
+ "reads_mode_requested": "all",
+ "samples_input": "HG00350",
+ "pangenie_image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a",
+ "graph": "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes; max_missing 1",
+ "analysis": {
+  "in_sd_vcfeval": {},
+  "paired_in_sd_f1_gain": {},
+  "people": [],
+  "n": 0,
+  "median_gain": null,
+  "mean_gain": null,
+  "bootstrap_ci95_mean": null,
+  "bootstrap": {
+   "resamples": 10000,
+   "seed": 20261130
+  },
+  "people_with_gain_above_0": 0,
+  "hg002_gain": null,
+  "verdict": {
+   "claim": "not evaluable (no paired people)"
+  },
+  "sensitivity_without_hg002": {
+   "n": 0,
+   "median_gain": null,
+   "mean_gain": null,
+   "bootstrap_ci95_mean": null
+  },
+  "missing": [
+   "HG002",
+   "HG00320",
+   "HG00350",
+   "HG00738",
+   "HG01109",
+   "HG02135",
+   "HG02178",
+   "HG02984",
+   "HG03654",
+   "NA18906",
+   "NA20870"
+  ],
+  "transfer_check": {
+   "rule": "either panel's in-SD recall more than 0.05 below its region-only value",
+   "previous_run": 46403695658,
+   "people": {},
+   "label_region_only_numbers": null
+  }
+ }
+}
