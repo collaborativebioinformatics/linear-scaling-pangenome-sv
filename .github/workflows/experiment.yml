@@ -961,7 +961,8 @@ jobs:
           if ! timeout 200m bash -c "docker run --rm -v $W:$W $IMG PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/genome.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log"; then
             NOTE="full GRCh38 failed after $(( $(date +%s) - T0 )) s: $(tail -2 $W/res/index_$P.log | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)"; echo "$NOTE"; dmesg 2>/dev/null | grep -i -m3 oom || true
             rm -f $W/idx/$P*; T0=$(date +%s); E=400000000
-            curl -sS -f --retry 6 -o $W/sd.txt.gz https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/genomicSuperDups.txt.gz
+            for i in 1 2 3 4 5; do   # a truncated download broke run 46495187304
+              curl -sS -f --retry 6 --retry-all-errors -o $W/sd.txt.gz https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/genomicSuperDups.txt.gz && gzip -t $W/sd.txt.gz && break; sleep 30; done
             python3 pipeline/benchmark/frontier/realistic.py partners $W/sd.txt.gz chr22 18600000 21500000 $W/partners.bed | tee $W/res/partners.txt
             samtools faidx $W/genome.fa
             awk '{print $1":"$2+1"-"$3}' $W/partners.bed > $W/partners.reg
