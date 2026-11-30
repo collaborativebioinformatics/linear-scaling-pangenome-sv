@@ -266,6 +266,13 @@ The unplaced bin was the cause. With HG002's 55.6 million unplaced reads dropped
 - **SV F1 rises with path-walk for all three** (HG002 0.618 to 0.745), but the counts are 34 to 47 truth SVs per sample.
 - **Disclosure:** the HG002 read handling was changed twice after seeing results (depth, then the unplaced bin). Both changes bring HG002's read set into line with the 1000 Genomes samples' and apply to both panels equally, and neither touches the callers.
 
-### Where this leaves the held-out test
+### Where this leaves the held-out test (revised after the advisor review, `docs/FRONTIER_HELDOUT_REVIEW.md`)
 
-Three people, eight paired comparisons across four graph builds (HG00733 on four, HG00673 on three, HG002 on one). Path-walk's in-SD F1 is higher in every one: by 0.029 to 0.036 on assembly truth (HG00733, HG00673) and by 0.017 on GIAB truth (HG002). The replicates measure build noise (path-walk in-SD F1 for HG00733 ranged 0.944 to 0.951), not population variance, so a population interval still needs more held-out people.
+**Supported claim, worded narrowly:** with reads restricted to the region, PanGenie calls from a path-walk panel have higher recall and precision than calls from a vg deconstruct panel in the callable SD sequence of 22q11.2, in all three held-out people. This is variant detection, not zygosity.
+
+- **Three people, not eight comparisons.** The graph-build replicates share reads and truth (HG00733 path-walk in-SD F1 0.944 to 0.951) and show build noise only. Three of three agreeing is a one-sided sign-test p of 0.125.
+- **HG002 counts only after a post hoc read-set change.** With the earlier read sets it gave -0.006 (run 46365370981) and +0.002 (run 46382662330). On the final read set the GIAB gain is small in counts: 382 of 399 SD truth variants found against 379, with 10 false calls against 20.
+- **Genotype-exact recall favours path-walk in all three:** genotype-correct SD calls 368 vs 359 (HG002), 1,355 vs 1,264 (HG00733), 1,541 vs 1,351 (HG00673), run 46403695658. Conditional concordance alone hides this.
+- **Open threats, ranked:** (1) region-only reads and a chr22-only PanGenie index are not a clinical setup, and the read-handling effect on HG002 (recall 0.93 vs 0.76) was 5 to 10 times the panel effect; (2) truvari matching is not haplotype-aware for small variants and the two panels write alleles differently, so the deltas need a vcfeval genotype-match rescore; (3) both truths and the panel slices place sequence on GRCh38 by alignment; (4) the three samples are the ones path-walk was developed on; (5) the baseline is PGGB + deconstruct + our bubble merger, not HPRC's Minigraph-Cactus PanGenie panel.
+- **Not a clinical result.** 22q11.2 is clinically a deletion and breakpoint question, which this test does not touch, and diploid zygosity is poorly defined in copy-number-variable LCR22s.
+- Bookkeeping: the leave-out runs record `panel_haplotypes = 40`; with HG00673 removed the panel held 38 haplotypes (`panels.*.haplotypes`).
