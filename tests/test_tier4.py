@@ -11,9 +11,9 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, T4)
 
 
-def _plan(set_, n):
+def _plan(set_, n, env=None):
     out = subprocess.run([sys.executable, os.path.join(T4, "sets.py"), "plan", set_, str(n)],
-                         check=True, capture_output=True, text=True).stdout
+                         check=True, capture_output=True, text=True, env=dict(os.environ, **(env or {}))).stdout
     return json.loads(out)
 
 
@@ -31,6 +31,13 @@ def test_hard_plan_regions():
     p = _plan("hard", 6)
     assert p["regions"] == ["r17", "r22"]
     assert {g["id"] for g in p["graphs"]} == {"r17.mono", "r17.windows0", "r22.mono", "r22.windows0"}
+
+
+def test_heldout_plan_leave_out():
+    p = _plan("heldout", 40)
+    assert p["samples"][0] == "HG00673" and len(p["samples"]) == 20 and "HG00733" not in p["samples"]
+    q = _plan("heldout", 40, {"HELDOUT_LEAVE_OUT": "HG00673, HG01071"})
+    assert q["samples"] == [s for s in p["samples"] if s not in ("HG00673", "HG01071")]
 
 
 def test_cuts_plan_adds_paralog_and_control_chunkings():

@@ -12,7 +12,8 @@ SET hard  17q21.31 and 22q11.2 (Tier 3 regions), HG00673, HG00733, HG002 (N = 6)
 SET cuts  the same regions and haplotypes; mono + windows0 + sdsplit (extra cuts between paralogous copies
           that share a chunk) + ctrl (the same number of extra cuts where they separate nothing); Tier 5
 SET heldout  22q11.2, the first N haplotypes of haps_heldout.tsv (20 release 2 samples, HG00673 first, then
-          select_samples.py's seeded draw; HG00733 left out); mono only (frontier-heldout, docs/FRONTIER_HELDOUT.md)
+          select_samples.py's seeded draw; HG00733 left out); mono only (frontier-heldout, docs/FRONTIER_HELDOUT.md).
+          Samples named in $HELDOUT_LEAVE_OUT (comma-separated) are also left out.
 """
 import csv
 import json
@@ -33,7 +34,9 @@ def haps(set_, n):
         rows = list(csv.DictReader(open(os.path.join(HERE, "haps_arm.tsv")), delimiter="\t"))[:n]
         return [dict(r, region="arm") for r in rows]
     if set_ == "heldout":
-        return list(csv.DictReader(open(os.path.join(HERE, "haps_heldout.tsv")), delimiter="\t"))[:n]
+        out = set(filter(None, os.environ.get("HELDOUT_LEAVE_OUT", "").replace(" ", "").split(",")))
+        rows = list(csv.DictReader(open(os.path.join(HERE, "haps_heldout.tsv")), delimiter="\t"))[:n]
+        return [r for r in rows if r["sample"] not in out]
     return list(csv.DictReader(open(os.path.join(HERE, "haps_hard.tsv")), delimiter="\t"))
 
 

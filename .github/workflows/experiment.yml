@@ -40,6 +40,12 @@ on:
       max_missing:
         description: "frontier-heldout: drop bubbles with more than this fraction of haplotypes missing (auto = 0.2 if PanGenie accepts missing alleles, else 0)"
         default: "auto"
+      leave_out:
+        description: "frontier-heldout: also leave these samples out of the panel (comma-separated, e.g. HG00673)"
+        default: ""
+
+env:
+  HELDOUT_LEAVE_OUT: ${{ inputs.leave_out }}   # tier4/sets.py heldout: extra samples kept out of the panel
 
 jobs:
   run:
@@ -683,14 +689,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ho-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
 
-  ho-reads:   # 1000 Genomes 30x (NYGC, GRCh38 with alts): chr22:18-22 Mb, every chr22 alt contig, and the unplaced unmapped reads
+  ho-reads:   # 1000 Genomes 30x (NYGC, GRCh38 with alts): chr22:18-22 Mb, every chr22 alt contig, and the unplaced unmapped reads.
+    # HG002 (not in 1000 Genomes): GIAB's NHGRI HiSeq 2x148 novoalign BAM (GRCh38 without alts, about 67x), subsampled to about 30x
+    # by read name, same region and unmapped reads; it is scored against GIAB Q100 v5.0q, a truth set independent of our pipeline.
     if: inputs.stage == 'frontier-heldout'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        sample: [HG00733, HG00673]
+        sample: [HG00733, HG00673, HG002]
     env: { W: /home/runner/work4, S: "${{ matrix.sample }}" }
     steps:
       - name: Free disk, samtools (Ubuntu package), the NYGC GRCh38 reference the CRAMs were written against
@@ -703,17 +711,25 @@ jobs:
             curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
       - name: Extract reads (primary alignments, no duplicates or QC failures)
         run: |
-          case $S in HG00733) ERR=ERR3988823;; HG00673) ERR=ERR3988814;; esac   # 1000G_698_related_high_coverage.sequence.index
-          C=https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/$ERR/$S.final.cram
+          SUB=""
+          case $S in
+            HG00733) ERR=ERR3988823;; HG00673) ERR=ERR3988814;;   # 1000G_698_related_high_coverage.sequence.index
+            HG002) SUB="-s 42.45";;   # 60x file, measured ~67x at chr22:20 Mb; seed 42, keep 45% of read names
+          esac
+          if [ $S = HG002 ]; then
+            C=https://ftp.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam
+          else
+            C=https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/$ERR/$S.final.cram
+          fi
           REF=$W/nygc/GRCh38_full_analysis_set_plus_decoy_hla.fa; cd $W/reads
           ALTS=$(samtools view -H $C | awk -F'\t' '$1=="@SQ" { sub("SN:", "", $2); if ($2 ~ /^chr22_.*_alt$/) print $2 }' | tr '\n' ' ')
           echo "alts: $ALTS"
-          samtools view -@ 3 -T $REF -u -F 0xF00 $C chr22:18000001-22000000 $ALTS | samtools fastq -F 0x900 - > region.fq 2> region.log
+          samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C chr22:18000001-22000000 $ALTS | samtools fastq -F 0x900 - > region.fq 2> region.log
           UNM=1
-          timeout 120m bash -c "set -o pipefail; samtools view -@ 3 -T $REF -u -F 0xF00 $C '*' | samtools fastq -F 0x900 - > unmapped.fq 2> unmapped.log" \
+          timeout 120m bash -c "set -o pipefail; samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C '*' | samtools fastq -F 0x900 - > unmapped.fq 2> unmapped.log" \
             || { UNM=0; rm -f unmapped.fq; touch unmapped.fq; }
           python3 -c "import json, sys; n = lambda f: sum(1 for _ in open(f)) // 4
-          json.dump({'cram': '$C', 'samtools': '$(samtools --version | head -1)', 'regions': ['chr22:18000001-22000000'] + '$ALTS'.split(),
+          json.dump({'cram': '$C', 'subsample': '$SUB', 'samtools': '$(samtools --version | head -1)', 'regions': ['chr22:18000001-22000000'] + '$ALTS'.split(),
                      'flags_excluded': '0xF00 (secondary, QC fail, duplicate, supplementary)', 'reads_region_and_alts': n('region.fq'),
                      'unmapped_unplaced_included': bool($UNM), 'reads_unmapped_unplaced': n('unmapped.fq')}, open('reads_$S.json', 'w'), indent=1)"
           cat reads_$S.json
@@ -775,7 +791,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [HG00733, HG00673]
+        sample: [HG00733, HG00673, HG002]
         panel: [deconstruct, pathwalk]
     env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res, S: "${{ matrix.sample }}", P: "${{ matrix.panel }}",
            IMG: "${{ needs.ho-pangenie.outputs.image }}" }
@@ -827,7 +843,7 @@ jobs:
         run: |
           OUT=frontier_heldout_rep${{ inputs.rep }}.json
           python3 pipeline/benchmark/frontier/heldout.py summarize res $OUT --set run ${{ github.run_id }} \
-            --set panel_haplotypes ${{ inputs.panel }} --set max_missing_input "${{ inputs.max_missing }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set panel_haplotypes ${{ inputs.panel }} --set leave_out "${{ inputs.leave_out }}" --set max_missing_input "${{ inputs.max_missing }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
             --set pangenie_missing_alleles_ok "${{ needs.ho-pangenie.outputs.missing_ok }}" \
             --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes"
           echo "OUT=$OUT" >> $GITHUB_ENV
