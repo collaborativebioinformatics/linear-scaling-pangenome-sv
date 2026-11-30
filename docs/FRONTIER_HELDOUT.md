@@ -268,4 +268,4 @@ The unplaced bin was the cause. With HG002's 55.6 million unplaced reads dropped
 
 ### Where this leaves the held-out test
 
-Three people, nine paired comparisons across four graph builds. Path-walk's in-SD F1 is higher in every one: by 0.029 to 0.036 on assembly truth (HG00733, HG00673) and by 0.017 on GIAB truth (HG002). The replicates measure build noise (path-walk in-SD F1 for HG00733 ranged 0.944 to 0.951), not population variance, so a population interval still needs more held-out people.
+Three people, eight paired comparisons across four graph builds (HG00733 on four, HG00673 on three, HG002 on one). Path-walk's in-SD F1 is higher in every one: by 0.029 to 0.036 on assembly truth (HG00733, HG00673) and by 0.017 on GIAB truth (HG002). The replicates measure build noise (path-walk in-SD F1 for HG00733 ranged 0.944 to 0.951), not population variance, so a population interval still needs more held-out people.
