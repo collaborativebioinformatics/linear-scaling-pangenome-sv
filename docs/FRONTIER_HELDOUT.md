@@ -198,3 +198,17 @@ Limits:
 - 46289227325: PanGenie 4.2.1 stopped on the toy panel (default jellyfish hash asked for 17 GB); reads,
   truth and projection jobs completed. Its partial summary was overwritten by the next run.
 - 46289852817: complete; `frontier_heldout_rep1.json`.
+
+## Fairness rerun without the missing-haplotype filter (run 46350486301)
+
+The first run dropped bubbles with more than 20% of panel haplotypes missing. That filter removed 795 deconstruct bubbles and none of the path-walk records, so it may have handicapped the standard panel. The rerun keeps every bubble (`max_missing = 1`, `docs/frontier_runs/frontier_heldout_repmm1.json`):
+
+| HG00733 (held out) | deconstruct, filtered | deconstruct, unfiltered | path-walk, unfiltered |
+|---|---|---|---|
+| F1, all | 0.913 | 0.936 | 0.948 |
+| F1, inside SDs | 0.854 | 0.914 | 0.947 |
+| Genotype concordance inside SDs | 0.920 | 0.901 | 0.930 |
+| Panel ceiling inside SDs | 0.749 | 0.887 | 0.940 |
+| SV F1 (35 truth SVs) | 0.582 | 0.783 | 0.882 |
+
+The filter explained about two thirds of the original gap. Inside the SDs, path-walk still leads after the rerun: F1 0.947 vs 0.914, and the panel ceiling is 0.940 vs 0.887. These are still single-sample numbers with no interval, and the unfiltered numbers are the ones to quote.

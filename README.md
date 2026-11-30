@@ -1,7 +1,7 @@
 
 # Parallel Pangenome Graph Construction (Linear Scaling SV)
 
-[![Tests](https://img.shields.io/badge/tests-228%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-234%20passed-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-blue)](https://web-lemon-zeta-40.vercel.app)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-live-2ea44f)](https://collaborativebioinformatics.github.io/linear-scaling-pangenome-sv/)
 [![DNAnexus](https://img.shields.io/badge/DNAnexus-Group11__2026-orange)]()
@@ -131,7 +131,7 @@ Full editable deck: [`slides/methods_results_slide.pptx`](slides/methods_results
 | Tier 3 | [docs/TIER3.md](docs/TIER3.md) | [pipeline/benchmark/tier3/](pipeline/benchmark/tier3/) | [docs/tier3.json](docs/tier3.json), `docs/tier3_path_revisits_*.tsv` |
 | Tier 4 | [docs/TIER4.md](docs/TIER4.md) | [pipeline/benchmark/tier4/](pipeline/benchmark/tier4/) | [docs/tier4_runs/](docs/tier4_runs/) |
 | Tier 5 (running) | Write-up after the runs finish. Question: does an extra cut between two paralogous copies that share a chunk help, beyond a cut of the same size placed away from any paralog? | [pipeline/benchmark/tier5/paralog_cuts.py](pipeline/benchmark/tier5/paralog_cuts.py); manifests `r17/r22.{sdsplit,ctrl}.tsv` in `pipeline/benchmark/tier4/manifests/`; stage `tier4-cuts` | `docs/tier4_runs/tier4_cuts_*.json`, [docs/tier5/](docs/tier5/) (paralog pairs) |
-| Frontier (validation, 2026-11-29) | Do HPRC release 2's released PGGB calls hold up in clinically important segmental duplications, and does calling each haplotype along its own graph path recover what they miss? | Released calls omit about half of the alignment-detectable variants inside the 22q11.2 and SMN1/SMN2 SDs (in-SD F1 0.65 and 0.64 vs 0.94-0.97 outside; 3 samples). Path-walk re-calling of the released graph, after an inversion fix, recovers 22q11.2 in-SD recall 0.51 to 0.985 and every SMN2 truth variant (65/65). On 500 planted paralog-specific variants it puts 490 in the right copy (vg deconstruct 428; wrong copy 5 vs 54). All scored haplotypes are in the graph; held-out samples and more samples come next. [FRONTIER_PLAN.md](docs/FRONTIER_PLAN.md), [FRONTIER_E2.md](docs/FRONTIER_E2.md), [FRONTIER_E1.md](docs/FRONTIER_E1.md), [FRONTIER_VALIDATION.md](docs/FRONTIER_VALIDATION.md), [gate review](docs/FRONTIER_GATE1_REVIEW.md) | `pipeline/benchmark/frontier/`; stages `frontier-e2`, `frontier-e1b`, `frontier-plant`, `tier4-hard` with `pathwalk` | `docs/frontier_runs/`, `docs/tier4_runs/tier4_hard_n6_*_repe1.json` |
+| Frontier (validation, 2026-11-29) | Do HPRC release 2's released PGGB calls hold up in clinically important segmental duplications, and does calling each haplotype along its own graph path recover what they miss? | Released calls omit about half of the alignment-detectable variants inside the 22q11.2 and SMN1/SMN2 SDs (in-SD F1 0.65 and 0.64 vs 0.94-0.97 outside; 3 samples). Path-walk re-calling of the released graph, after an inversion fix, recovers 22q11.2 in-SD recall 0.51 to 0.985 and every SMN2 truth variant (65/65). On 500 planted paralog-specific variants it puts 490 in the right copy (vg deconstruct 428; wrong copy 5 vs 54). Held out of a 20-sample 22q11.2 graph, HG00733 genotyped with PanGenie scores in-SD F1 0.947 with a path-walk panel vs 0.914 with the standard panel (one sample; more held-out samples next). [FRONTIER_PLAN.md](docs/FRONTIER_PLAN.md), [FRONTIER_E2.md](docs/FRONTIER_E2.md), [FRONTIER_E1.md](docs/FRONTIER_E1.md), [FRONTIER_VALIDATION.md](docs/FRONTIER_VALIDATION.md), [FRONTIER_HELDOUT.md](docs/FRONTIER_HELDOUT.md), [gate review](docs/FRONTIER_GATE1_REVIEW.md) | `pipeline/benchmark/frontier/`; stages `frontier-e2`, `frontier-e1b`, `frontier-plant`, `frontier-heldout`, `tier4-hard` with `pathwalk` | `docs/frontier_runs/`, `docs/tier4_runs/tier4_hard_n6_*_repe1.json` |
 
 Each write-up lists the commands it was run with.
 
@@ -290,7 +290,7 @@ pangenome-parallel/
 
 ## Current state
 
-`python3 -m pytest -q` reports 228 passed.
+`python3 -m pytest -q` reports 234 passed.
 
 | Component | Status | Notes |
 |-----------|--------|-------|
