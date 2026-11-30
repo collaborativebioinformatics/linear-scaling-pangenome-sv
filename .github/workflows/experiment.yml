@@ -37,6 +37,9 @@ on:
       panel:
         description: "frontier-heldout: panel haplotypes, the first N rows of tier4/haps_heldout.tsv (HG00733 is never in it)"
         default: "40"
+      max_missing:
+        description: "frontier-heldout: drop bubbles with more than this fraction of haplotypes missing (auto = 0.2 if PanGenie accepts missing alleles, else 0)"
+        default: "auto"
 
 jobs:
   run:
@@ -755,6 +758,7 @@ jobs:
           $PY pipeline/benchmark/frontier/pathwalk_call.py $W/build/final.gfa $R/pathwalk.vcf 2> $R/pathwalk.log || { cat $R/pathwalk.log; exit 1; }
           tail -4 $R/pathwalk.log
           MM=$([ "${{ needs.ho-pangenie.outputs.missing_ok }}" = 1 ] && echo 0.2 || echo 0)
+          [ "${{ inputs.max_missing }}" = auto ] || MM=${{ inputs.max_missing }}
           for p in deconstruct pathwalk; do
             $PY pipeline/benchmark/frontier/heldout.py bubbles $R/$p.vcf $W/ref/chr22.fa $R/$p.bubbles.vcf $R/$p.alleles.tsv \
               --max-missing $MM --json $R/panel_$p.json
@@ -823,7 +827,7 @@ jobs:
         run: |
           OUT=frontier_heldout_rep${{ inputs.rep }}.json
           python3 pipeline/benchmark/frontier/heldout.py summarize res $OUT --set run ${{ github.run_id }} \
-            --set panel_haplotypes ${{ inputs.panel }} --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set panel_haplotypes ${{ inputs.panel }} --set max_missing_input "${{ inputs.max_missing }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
             --set pangenie_missing_alleles_ok "${{ needs.ho-pangenie.outputs.missing_ok }}" \
             --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes"
           echo "OUT=$OUT" >> $GITHUB_ENV
