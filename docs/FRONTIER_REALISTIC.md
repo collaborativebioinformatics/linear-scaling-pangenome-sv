@@ -28,3 +28,16 @@ If either panel's in-SD recall on whole-genome reads is more than 0.05 below its
 ## What is not changed after seeing results
 
 The samples, the region, the PGGB settings, the panels, the scorer and the three criteria above. Any later change is listed in a "Deviations" section with its reason.
+
+## Deviations
+
+Choices the design left open, fixed on 2026-11-30 before any realistic run:
+
+- **Held-out people** (`pipeline/benchmark/tier4/haps_realistic.tsv`): two per 1000 Genomes superpopulation, drawn by a seeded rule (candidates sorted by name, `random.Random(42)` shuffle, first two with the CRAM and both winnowmap BAMs online): NA18906, HG02984 (AFR), HG01109, HG00738 (AMR), HG02135, HG02178 (EAS), HG00350, HG00320 (EUR), NA20870, HG03654 (SAS), plus HG002. Family relations to panel members were not checked (the 1000 Genomes pedigree file could not be fetched from this container).
+- **Graph panel:** all 20 samples of `tier4/haps_heldout.tsv` (40 haplotypes), HG00673 included; it is not held out here.
+- **"Held-out people" in criteria 1 and 2** means all 11, HG002 included. The median and interval without HG002 are reported as a sensitivity check only.
+- **Calls scored by vcfeval:** the per-call diploid records that `heldout.py primitives` makes from PanGenie's bubble genotypes (the same records truvari scores), with `--vcf-score-field QUAL` (all 60, so no threshold) and the truth's callable BED as `--evaluation-regions`. TP/FP/FN are split SD vs other by record position, as in `heldout.py score`.
+- **Transfer check metric:** in-SD truvari recall, because the region-only numbers (run 46403695658, `frontier_heldout_reploo3c.json`) are truvari; only HG002 was in that run.
+- **Index reference:** "full GRCh38" is the primary assembly from the NYGC analysis set (no alts, decoys or HLA; chr22 replaced by the Ensembl chr22 the panels use), because alt contigs of 22q11.2 would mark the region's own k-mers as repeated.
+
+### Runs
