@@ -1023,7 +1023,9 @@ jobs:
           for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
             curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
       - name: Whole-genome reads into PanGenie, both panels (frontier/realistic_genotype.sh)
-        run: bash pipeline/benchmark/frontier/realistic_genotype.sh $S ${{ inputs.reads_mode }}
+        run: |
+          bash pipeline/benchmark/frontier/realistic_genotype.sh $S ${{ inputs.reads_mode }}
+          for f in $W/geno/${S}_*genotyping*.vcf; do gzip -c $f > $R/$(basename $f).gz; done
       - name: Back to the panels' own calls; truvari (as frontier-heldout) and rtg vcfeval (genotype match) against the truth
         run: |
           F=pipeline/benchmark/frontier
@@ -1035,7 +1037,7 @@ jobs:
               --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
             $PY $F/realistic.py vcfeval $R/calls_${S}_$P.vcf $R/vcfeval_${S}_$P.json --sample $S --truth $W/truth/r22 \
               --segdups $W/truth/segdups.bed --chrom chr22 --ref $W/ref/chr22.fa --sdf $W/sdf --rtg /home/runner/rtg/rtg
-            rm -rf $R/score_${S}_${P}_work $R/vcfeval_${S}_${P}_work; gzip -c $G > $R/$(basename $G).gz
+            rm -rf $R/score_${S}_${P}_work $R/vcfeval_${S}_${P}_work
           done
       - uses: actions/upload-artifact@v4
         if: always()
