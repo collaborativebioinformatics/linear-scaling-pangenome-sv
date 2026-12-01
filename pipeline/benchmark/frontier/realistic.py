@@ -9,7 +9,8 @@ pre-registered kill criteria. The panels and PanGenie steps are heldout.py's; th
         UCSC genomicSuperDups partner intervals of CHROM:START-END on other chromosomes, merged (index fallback).
     realistic.py shard-regions HEADER.sam N K
         Whole contigs of the read file's @SQ lines (plus '*', the reads with no position) split into N shards of
-        similar length, largest first; prints shard K's regions (1-based K). Every primary read is in one shard.
+        similar length, largest first; prints shard K's regions (1-based K), one batch per line: contigs of 10 Mb or
+        more (and '*') alone, the small ones together. Every primary read is in one shard.
     realistic.py candidates CHR22.fa OUT.fa PANEL.bubbles.vcf ...
         The sequences whose 31-mers can recruit a read: chr22:18.5-21.6 Mb (the region with 100 kb flanks) and every
         panel allele with 30 bp of reference on each side.
@@ -142,6 +143,18 @@ def shard_regions(header_lines, n):
         i = load.index(min(load))
         shards[i].append(name); load[i] += length
     return shards
+
+
+def batches(regions, header_lines, big=10_000_000):
+    """One samtools call per big contig (and '*'), one for all small contigs: each batch can be retried alone."""
+    ln = {}
+    for line in header_lines:
+        if line.startswith("@SQ"):
+            f = dict(x.split(":", 1) for x in line.rstrip("\n").split("\t")[1:] if ":" in x)
+            ln[f["SN"]] = int(f["LN"])
+    single = [[r] for r in regions if r == "*" or ln.get(r, 0) >= big]
+    small = [r for r in regions if r != "*" and ln.get(r, 0) < big]
+    return single + ([small] if small else [])
 
 
 def revcomp(s):
@@ -557,7 +570,9 @@ def main(argv=None):
         iv = partners(a.sd_txt, a.chrom, int(a.start), int(a.end), a.out)
         print(f"{len(iv)} partner intervals, {sum(e - s for _, s, e in iv)} bp")
     elif a.cmd == "shard-regions":
-        print(" ".join(shard_regions(open(a.header), a.n)[a.k - 1]))
+        hdr = open(a.header).readlines()
+        for b in batches(shard_regions(hdr, a.n)[a.k - 1], hdr):
+            print(" ".join(b))
     elif a.cmd == "candidates":
         print(f"{candidates(a.chr22, a.out, a.vcfs)} panel alleles")
     elif a.cmd == "kmer-filter":

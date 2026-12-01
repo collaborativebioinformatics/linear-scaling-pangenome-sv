@@ -165,3 +165,9 @@ def test_bbduk_counts_and_reads_merge(tmp_path):
         json.dump({"shard": k, "reads_in": i, "reads_kept": kept, "seconds": sec}, open(tmp_path / f"s{k}.json", "w"))
     r = realistic.reads_merge("S", str(tmp_path / "r.json"), [str(tmp_path / "s2.json"), str(tmp_path / "s1.json")])
     assert (r["reads_streamed"], r["reads_recruited"], r["max_shard_seconds"], r["shards"]) == (1500, 15, 90, 2)
+
+
+def test_batches_keep_big_contigs_and_unplaced_alone():
+    hdr = ["@SQ\tSN:chr1\tLN:248956422\n", "@SQ\tSN:chrUn_x\tLN:5000\n", "@SQ\tSN:chr21\tLN:46709983\n",
+           "@SQ\tSN:HLA-A\tLN:3000\n"]
+    assert realistic.batches(["chr1", "*", "chrUn_x", "HLA-A", "chr21"], hdr) == [["chr1"], ["*"], ["chr21"], ["chrUn_x", "HLA-A"]]
