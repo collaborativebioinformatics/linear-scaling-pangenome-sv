@@ -62,8 +62,415 @@
   }
  },
  "reads": "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped",
- "index": {},
- "samples": {},
+ "index": {
+  "deconstruct": {
+   "reference": "chr22 + 60 genomicSuperDups partner intervals of chr22:18.6-21.5 Mb (605573 bp)",
+   "jellyfish_hash": 400000000,
+   "wall_seconds": 7,
+   "full_grch38_attempt": "full GRCh38 failed after 32 s: terminate called after throwing an instance of 'jellyfish::large_hash::array_base<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, jellyfish::large_hash::unbounded_array<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, allocat",
+   "host_mem_peak_mb": 2986,
+   "image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a"
+  },
+  "pathwalk": {
+   "reference": "chr22 + 60 genomicSuperDups partner intervals of chr22:18.6-21.5 Mb (605573 bp)",
+   "jellyfish_hash": 400000000,
+   "wall_seconds": 12,
+   "full_grch38_attempt": "full GRCh38 failed after 39 s: terminate called after throwing an instance of 'jellyfish::large_hash::array_base<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, jellyfish::large_hash::unbounded_array<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, allocat",
+   "host_mem_peak_mb": 3104,
+   "image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a"
+  }
+ },
+ "samples": {
+  "HG00350": {
+   "deconstruct": {
+    "pangenie_records": {
+     "bubbles": 15527,
+     "hom_ref": 11175,
+     "records": 5915
+    },
+    "score": {
+     "sample": "HG00350",
+     "calls": "/home/runner/work4/res/calls_HG00350_deconstruct.vcf",
+     "callable_bp": {
+      "all": 2472615,
+      "sv": 2472615
+     },
+     "all": {
+      "sd": {
+       "tp_base": 1508,
+       "fn": 295,
+       "tp_comp": 1584,
+       "fp": 318,
+       "precision": 0.8328,
+       "recall": 0.8364,
+       "f1": 0.8346
+      },
+      "other": {
+       "tp_base": 2144,
+       "fn": 1051,
+       "tp_comp": 2029,
+       "fp": 357,
+       "precision": 0.8504,
+       "recall": 0.671,
+       "f1": 0.7501
+      },
+      "total": {
+       "tp_base": 3652,
+       "fn": 1346,
+       "tp_comp": 3613,
+       "fp": 675,
+       "precision": 0.8426,
+       "recall": 0.7307,
+       "f1": 0.7827
+      },
+      "genotype": {
+       "sd": {
+        "tp_comp": 1584,
+        "gt_match": 1201,
+        "concordance": 0.7582
+       },
+       "other": {
+        "tp_comp": 2029,
+        "gt_match": 1597,
+        "concordance": 0.7871
+       },
+       "total": {
+        "tp_comp": 3613,
+        "gt_match": 2798,
+        "concordance": 0.7744
+       }
+      },
+      "truvari_gt_concordance": 0.7744256850262939
+     },
+     "sv": {
+      "sd": {
+       "tp_base": 3,
+       "fn": 7,
+       "tp_comp": 3,
+       "fp": 6,
+       "precision": 0.3333,
+       "recall": 0.3,
+       "f1": 0.3158
+      },
+      "other": {
+       "tp_base": 9,
+       "fn": 8,
+       "tp_comp": 8,
+       "fp": 2,
+       "precision": 0.8,
+       "recall": 0.5294,
+       "f1": 0.6372
+      },
+      "total": {
+       "tp_base": 12,
+       "fn": 15,
+       "tp_comp": 11,
+       "fp": 8,
+       "precision": 0.5789,
+       "recall": 0.4444,
+       "f1": 0.5029
+      },
+      "genotype": {
+       "sd": {
+        "tp_comp": 3,
+        "gt_match": 3,
+        "concordance": 1.0
+       },
+       "other": {
+        "tp_comp": 8,
+        "gt_match": 7,
+        "concordance": 0.875
+       },
+       "total": {
+        "tp_comp": 11,
+        "gt_match": 10,
+        "concordance": 0.9091
+       }
+      },
+      "truvari_gt_concordance": 0.9090909090909091
+     },
+     "panel_ceiling": {
+      "all": {
+       "sd": {
+        "truth": 1803,
+        "in_panel": 1524,
+        "fraction": 0.8453
+       },
+       "other": {
+        "truth": 3195,
+        "in_panel": 2931,
+        "fraction": 0.9174
+       },
+       "total": {
+        "truth": 4998,
+        "in_panel": 4455,
+        "fraction": 0.8914
+       }
+      },
+      "sv": {
+       "sd": {
+        "truth": 10,
+        "in_panel": 3,
+        "fraction": 0.3
+       },
+       "other": {
+        "truth": 17,
+        "in_panel": 7,
+        "fraction": 0.4118
+       },
+       "total": {
+        "truth": 27,
+        "in_panel": 10,
+        "fraction": 0.3704
+       }
+      }
+     },
+     "panel_alleles_normalised": 26698
+    },
+    "vcfeval": {
+     "sample": "HG00350",
+     "calls": "/home/runner/work4/res/calls_HG00350_deconstruct.vcf",
+     "mode": "genotype match (rtg vcfeval default, no --squash-ploidy)",
+     "command": "/home/runner/rtg/rtg vcfeval -b /home/runner/work4/res/vcfeval_HG00350_deconstruct_work/truth.vcf.gz -c /home/runner/work4/res/vcfeval_HG00350_deconstruct_work/calls.vcf.gz -t /home/runner/work4/sdf -e /home/runner/work4/res/vcfeval_HG00350_deconstruct_work/callable.bed -o /home/runner/work4/res/vcfeval_HG00350_deconstruct_work/vcfeval --vcf-score-field QUAL -T 4",
+     "truth_records": 6178,
+     "callable_bp": {
+      "all": 2472615,
+      "sd": 554329
+     },
+     "summary_all": {
+      "tp_base": 2709,
+      "tp_call": 2715,
+      "fp": 1571,
+      "fn": 2250,
+      "precision": 0.6335,
+      "recall": 0.5463,
+      "f1": 0.5866
+     },
+     "sd": {
+      "tp_base": 1159,
+      "fn": 631,
+      "tp_call": 1145,
+      "fp": 756,
+      "precision": 0.6023,
+      "recall": 0.6475,
+      "f1": 0.6241
+     },
+     "other": {
+      "tp_base": 1550,
+      "fn": 1619,
+      "tp_call": 1570,
+      "fp": 815,
+      "precision": 0.6583,
+      "recall": 0.4891,
+      "f1": 0.5612
+     },
+     "total": {
+      "tp_base": 2709,
+      "fn": 2250,
+      "tp_call": 2715,
+      "fp": 1571,
+      "precision": 0.6335,
+      "recall": 0.5463,
+      "f1": 0.5866
+     }
+    }
+   },
+   "pathwalk": {
+    "pangenie_records": {
+     "bubbles": 14869,
+     "hom_ref": 10473,
+     "no_call": 1,
+     "records": 6770
+    },
+    "score": {
+     "sample": "HG00350",
+     "calls": "/home/runner/work4/res/calls_HG00350_pathwalk.vcf",
+     "callable_bp": {
+      "all": 2472615,
+      "sv": 2472615
+     },
+     "all": {
+      "sd": {
+       "tp_base": 1616,
+       "fn": 187,
+       "tp_comp": 1692,
+       "fp": 203,
+       "precision": 0.8929,
+       "recall": 0.8963,
+       "f1": 0.8946
+      },
+      "other": {
+       "tp_base": 2134,
+       "fn": 1061,
+       "tp_comp": 2044,
+       "fp": 401,
+       "precision": 0.836,
+       "recall": 0.6679,
+       "f1": 0.7426
+      },
+      "total": {
+       "tp_base": 3750,
+       "fn": 1248,
+       "tp_comp": 3736,
+       "fp": 604,
+       "precision": 0.8608,
+       "recall": 0.7503,
+       "f1": 0.8018
+      },
+      "genotype": {
+       "sd": {
+        "tp_comp": 1692,
+        "gt_match": 1290,
+        "concordance": 0.7624
+       },
+       "other": {
+        "tp_comp": 2044,
+        "gt_match": 1598,
+        "concordance": 0.7818
+       },
+       "total": {
+        "tp_comp": 3736,
+        "gt_match": 2888,
+        "concordance": 0.773
+       }
+      },
+      "truvari_gt_concordance": 0.7730192719486081
+     },
+     "sv": {
+      "sd": {
+       "tp_base": 7,
+       "fn": 3,
+       "tp_comp": 8,
+       "fp": 5,
+       "precision": 0.6154,
+       "recall": 0.7,
+       "f1": 0.655
+      },
+      "other": {
+       "tp_base": 11,
+       "fn": 6,
+       "tp_comp": 10,
+       "fp": 2,
+       "precision": 0.8333,
+       "recall": 0.6471,
+       "f1": 0.7285
+      },
+      "total": {
+       "tp_base": 18,
+       "fn": 9,
+       "tp_comp": 18,
+       "fp": 7,
+       "precision": 0.72,
+       "recall": 0.6667,
+       "f1": 0.6923
+      },
+      "genotype": {
+       "sd": {
+        "tp_comp": 8,
+        "gt_match": 5,
+        "concordance": 0.625
+       },
+       "other": {
+        "tp_comp": 10,
+        "gt_match": 9,
+        "concordance": 0.9
+       },
+       "total": {
+        "tp_comp": 18,
+        "gt_match": 14,
+        "concordance": 0.7778
+       }
+      },
+      "truvari_gt_concordance": 0.7777777777777778
+     },
+     "panel_ceiling": {
+      "all": {
+       "sd": {
+        "truth": 1803,
+        "in_panel": 1700,
+        "fraction": 0.9429
+       },
+       "other": {
+        "truth": 3195,
+        "in_panel": 2997,
+        "fraction": 0.938
+       },
+       "total": {
+        "truth": 4998,
+        "in_panel": 4697,
+        "fraction": 0.9398
+       }
+      },
+      "sv": {
+       "sd": {
+        "truth": 10,
+        "in_panel": 5,
+        "fraction": 0.5
+       },
+       "other": {
+        "truth": 17,
+        "in_panel": 9,
+        "fraction": 0.5294
+       },
+       "total": {
+        "truth": 27,
+        "in_panel": 14,
+        "fraction": 0.5185
+       }
+      }
+     },
+     "panel_alleles_normalised": 29211
+    },
+    "vcfeval": {
+     "sample": "HG00350",
+     "calls": "/home/runner/work4/res/calls_HG00350_pathwalk.vcf",
+     "mode": "genotype match (rtg vcfeval default, no --squash-ploidy)",
+     "command": "/home/runner/rtg/rtg vcfeval -b /home/runner/work4/res/vcfeval_HG00350_pathwalk_work/truth.vcf.gz -c /home/runner/work4/res/vcfeval_HG00350_pathwalk_work/calls.vcf.gz -t /home/runner/work4/sdf -e /home/runner/work4/res/vcfeval_HG00350_pathwalk_work/callable.bed -o /home/runner/work4/res/vcfeval_HG00350_pathwalk_work/vcfeval --vcf-score-field QUAL -T 4",
+     "truth_records": 6178,
+     "callable_bp": {
+      "all": 2472615,
+      "sd": 554329
+     },
+     "summary_all": {
+      "tp_base": 2723,
+      "tp_call": 2749,
+      "fp": 1587,
+      "fn": 2236,
+      "precision": 0.634,
+      "recall": 0.5491,
+      "f1": 0.5885
+     },
+     "sd": {
+      "tp_base": 1209,
+      "fn": 581,
+      "tp_call": 1224,
+      "fp": 669,
+      "precision": 0.6466,
+      "recall": 0.6754,
+      "f1": 0.6607
+     },
+     "other": {
+      "tp_base": 1514,
+      "fn": 1655,
+      "tp_call": 1525,
+      "fp": 918,
+      "precision": 0.6242,
+      "recall": 0.4778,
+      "f1": 0.5413
+     },
+     "total": {
+      "tp_base": 2723,
+      "fn": 2236,
+      "tp_call": 2749,
+      "fp": 1587,
+      "precision": 0.634,
+      "recall": 0.5491,
+      "f1": 0.5885
+     }
+    }
+   }
+  }
+ },
  "kmers": {
   "candidate_kmers": 13542972,
   "dropped_kmers": 1497057,
@@ -113,39 +520,87 @@
   "copied_bubble_kmers_flagged_nonunique": true,
   "control_bubble_unchanged": true
  },
- "run": 46555781943,
+ "run": 46562853280,
  "panels_from_run": 46495187304,
  "panel_haplotypes": 40,
  "samples_input": "HG00350",
  "pangenie_image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a",
  "graph": "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes; max_missing 1",
  "analysis": {
-  "in_sd_vcfeval": {},
-  "paired_in_sd_f1_gain": {},
-  "people": [],
-  "n": 0,
-  "median_gain": null,
-  "mean_gain": null,
-  "bootstrap_ci95_mean": null,
+  "in_sd_vcfeval": {
+   "HG00350": {
+    "deconstruct": {
+     "f1": 0.6241,
+     "recall": 0.6475,
+     "precision": 0.6023,
+     "tp_base": 1159,
+     "fn": 631,
+     "tp_call": 1145,
+     "fp": 756
+    },
+    "pathwalk": {
+     "f1": 0.6607,
+     "recall": 0.6754,
+     "precision": 0.6466,
+     "tp_base": 1209,
+     "fn": 581,
+     "tp_call": 1224,
+     "fp": 669
+    }
+   }
+  },
+  "paired_in_sd_f1_gain": {
+   "HG00350": 0.0366
+  },
+  "people": [
+   "HG00350"
+  ],
+  "n": 1,
+  "median_gain": 0.0366,
+  "mean_gain": 0.0366,
+  "bootstrap_ci95_mean": [
+   0.0366,
+   0.0366
+  ],
   "bootstrap": {
    "resamples": 10000,
    "seed": 20261130
   },
-  "people_with_gain_above_0": 0,
+  "people_with_gain_above_0": 1,
   "hg002_gain": null,
   "verdict": {
-   "claim": "not evaluable (no paired people)"
+   "1_median": {
+    "rule": "median paired in-SD gain < 0.01",
+    "value": 0.0366,
+    "killed": false
+   },
+   "2_bootstrap_ci": {
+    "rule": "95% bootstrap CI of the mean gain includes 0",
+    "value": [
+     0.0366,
+     0.0366
+    ],
+    "killed": false
+   },
+   "3_hg002": {
+    "rule": "HG002 gain vs GIAB Q100 v5.0q <= 0.005",
+    "value": null,
+    "killed": null
+   },
+   "claim": "not confirmed (HG002 missing)"
   },
   "sensitivity_without_hg002": {
-   "n": 0,
-   "median_gain": null,
-   "mean_gain": null,
-   "bootstrap_ci95_mean": null
+   "n": 1,
+   "median_gain": 0.0366,
+   "mean_gain": 0.0366,
+   "bootstrap_ci95_mean": [
+    0.0366,
+    0.0366
+   ]
   },
   "missing": [
    "HG002",
    "HG00320",
-   "HG00350",
    "HG00738",
    "HG01109",
    "HG02135",
