@@ -19,6 +19,8 @@ pre-registered kill criteria. The panels and PanGenie steps are heldout.py's; th
         region + SD partners. A k-mer seen more than --max-outside times elsewhere (Alu, L1, ...) is dropped; OUT.fa
         holds the remaining runs of k-mers as sequences (the BBDuk reference).
     realistic.py reads-merge SAMPLE OUT.json SHARD.json ...
+    realistic.py combine OUT.json RUN.json ... [--previous JSON]
+        Per-person results of several frontier_realistic_*.json (later files win), analysed together.
     realistic.py toy OUTDIR                  heldout.py's toy plus ref_multi.fa: an extra chromosome copying the
                                              reference around the second toy bubble (is it flagged as non-unique?)
     realistic.py toy-check SINGLE.vcf MULTI.vcf OUT.json
@@ -204,9 +206,16 @@ def load_counts(path):
     return out
 
 
-def kmer_filter(cand_fa, all_tsv, inside_tsv, out_fa, max_outside=10):
-    """Keep runs of candidate k-mers seen at most max_outside times in GRCh38 outside region + partners."""
+def kmer_filter(cand_fa, all_tsv, inside_tsv, out_fa, max_outside=10, elsewhere_fa=None):
+    """Keep runs of candidate k-mers seen at most max_outside times in GRCh38 outside region + partners.
+    elsewhere_fa (post hoc index arm): every candidate k-mer seen at least once outside, one record each."""
     total, inside = load_counts(all_tsv), load_counts(inside_tsv)
+    if elsewhere_fa:
+        with open(elsewhere_fa, "w") as fh:
+            n = 0
+            for k, c in total.items():
+                if c - inside.get(k, 0) >= 1:
+                    n += 1; fh.write(f">e{n}\n{k}\n")
     st = {"candidate_kmers": 0, "dropped_kmers": 0, "kept_segments": 0, "max_outside": max_outside}
     dropped = set()
     with open(out_fa, "w") as fh:
@@ -228,6 +237,8 @@ def kmer_filter(cand_fa, all_tsv, inside_tsv, out_fa, max_outside=10):
                     fh.write(f">{name}_{run}\n{seq[run:i - 1 + K]}\n")
                     run = None
     st["distinct_dropped_kmers"] = len(dropped)
+    if elsewhere_fa:
+        st["kmers_seen_elsewhere"] = n
     return st
 
 
@@ -488,11 +499,14 @@ def load_results(res_dir):
     return d
 
 
-def analyse(d, previous=None):
+POST_HOC = "-posthoc"   # panel suffix of the post hoc index arm (every panel k-mer seen elsewhere in GRCh38 flagged)
+
+
+def analyse(d, previous=None, suffix=""):
     table = {r["sample"]: r for r in load_table()}
     rows, gains = {}, {}
     for s, x in sorted(d["samples"].items()):
-        f = {p: x.get(p, {}).get("vcfeval", {}).get("sd", {}) for p in PANELS}
+        f = {p: x.get(p + suffix, {}).get("vcfeval", {}).get("sd", {}) for p in PANELS}
         rows[s] = {p: {k: f[p].get(k) for k in ("f1", "recall", "precision", "tp_base", "fn", "tp_call", "fp")} for p in PANELS}
         if all(f[p].get("f1") is not None for p in PANELS):
             gains[s] = round(f["pathwalk"]["f1"] - f["deconstruct"]["f1"], 5)
@@ -512,9 +526,30 @@ def analyse(d, previous=None):
                                          "mean_gain": round(statistics.mean(no_hg2), 5) if no_hg2 else None,
                                          "bootstrap_ci95_mean": bootstrap_ci(no_hg2)},
            "missing": sorted(set(table) - set(gains))}
-    if previous:
+    if previous and not suffix:
         out["transfer_check"] = transfer_check(d["samples"], previous)
+    if not suffix and any(p.endswith(POST_HOC) for x in d["samples"].values() for p in x):
+        ph = analyse(d, None, POST_HOC)
+        ph["verdict"] = dict(ph["verdict"], claim="post hoc arm: not a verdict; the pre-registered verdict is analysis.verdict")
+        out["post_hoc_index_elsewhere"] = dict(ph, label="POST HOC: PanGenie index also flags every panel k-mer seen anywhere "
+                                               "else in GRCh38 (extra contig of those k-mers); chosen after the smoke run")
     return out
+
+
+def combine(out, inputs, previous=None):
+    """Merge per-person results of several runs (later runs win for a person) and redo the analysis."""
+    d = {"panels": {}, "reads": {}, "index": {}, "samples": {}, "runs": []}
+    for p in inputs:
+        x = json.load(open(p))
+        d["runs"].append({"file": os.path.basename(p), "run": x.get("run"), "people": sorted(x.get("samples", {}))})
+        for k in ("panels", "reads", "index", "samples"):
+            d[k].update(x.get(k, {}))
+        for k in ("kmers", "toy_multichrom", "pggb", "graph", "pangenie_image", "panels_from_run", "read_handling"):
+            if k in x:
+                d[k] = x[k]
+    d["analysis"] = analyse(d, json.load(open(previous)) if previous else None)
+    json.dump(d, open(out, "w"), indent=1)
+    return d
 
 
 def summarize(res_dir, out, previous=None, extra=()):
@@ -543,7 +578,8 @@ def main(argv=None):
     kf = sub.add_parser("kmer-filter")
     for k in ("cand", "all_tsv", "inside_tsv", "out_fa", "out_json"):
         kf.add_argument(k)
-    kf.add_argument("--max-outside", type=int, default=10)
+    kf.add_argument("--max-outside", type=int, default=10); kf.add_argument("--elsewhere")
+    cb = sub.add_parser("combine"); cb.add_argument("out"); cb.add_argument("inputs", nargs="+"); cb.add_argument("--previous")
     rm = sub.add_parser("reads-merge"); rm.add_argument("sample"); rm.add_argument("out"); rm.add_argument("shards", nargs="+")
     bc = sub.add_parser("shard-json")
     for k in ("sample", "shard", "regions", "bbduk_log", "kept_fq", "seconds", "out"):
@@ -576,8 +612,12 @@ def main(argv=None):
     elif a.cmd == "candidates":
         print(f"{candidates(a.chr22, a.out, a.vcfs)} panel alleles")
     elif a.cmd == "kmer-filter":
-        st = kmer_filter(a.cand, a.all_tsv, a.inside_tsv, a.out_fa, a.max_outside)
+        st = kmer_filter(a.cand, a.all_tsv, a.inside_tsv, a.out_fa, a.max_outside, a.elsewhere)
         json.dump(st, open(a.out_json, "w"), indent=1); print(json.dumps(st))
+    elif a.cmd == "combine":
+        a_ = combine(a.out, a.inputs, a.previous)["analysis"]
+        print(json.dumps({k: a_.get(k) for k in ("paired_in_sd_f1_gain", "median_gain", "mean_gain", "bootstrap_ci95_mean", "hg002_gain")}))
+        print(json.dumps(a_["verdict"], indent=1))
     elif a.cmd == "reads-merge":
         print(json.dumps({k: v for k, v in reads_merge(a.sample, a.out, a.shards).items() if k != "per_shard"}))
     elif a.cmd == "shard-json":

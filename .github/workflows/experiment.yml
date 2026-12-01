@@ -46,6 +46,9 @@ on:
       samples:
         description: "frontier-realistic: genotype only these held-out people (comma-separated; empty = all of tier4/haps_realistic.tsv)"
         default: ""
+      reads_from:
+        description: "frontier-realistic: take the recruited reads (re-shard-* artifacts) of this earlier run instead of streaming again"
+        default: ""
 
 env:
   HELDOUT_LEAVE_OUT: ${{ inputs.leave_out }}   # tier4/sets.py heldout: extra samples kept out of the panel
@@ -919,8 +922,8 @@ jobs:
         with: { name: re-truth, path: "/home/runner/work4/truth*/", retention-days: 30 }
 
   re-index:
-    needs: [ho-pangenie, ho-build]
-    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && needs.ho-pangenie.result == 'success' && (needs.ho-build.result == 'success' || inputs.from_run != '') }}
+    needs: [ho-pangenie, ho-build, re-kmers]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && needs.ho-pangenie.result == 'success' && needs.re-kmers.result == 'success' }}
     name: index ${{ matrix.panel }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -962,6 +965,14 @@ jobs:
             'full_grch38_attempt': e['NOTE'] or 'succeeded', 'host_mem_peak_mb': max(map(int, open(e['W'] + '/mem.log').read().split() or [0])),
             'image': e['IMG']}, open(e['W'] + '/res/index_' + e['P'] + '.json', 'w'), indent=1)"
           cat $W/res/index_$P.json
+      - uses: actions/download-artifact@v4
+        with: { name: re-elsewhere, path: /home/runner/work4 }
+      - name: "POST HOC index arm (chosen after the smoke run): the fallback reference plus every panel k-mer seen elsewhere in GRCh38"
+        run: |
+          cat $W/ref/chr22.fa $W/partners.fa $W/elsewhere.fa > $W/posthoc.fa; grep -c '>' $W/elsewhere.fa
+          docker run --rm -v $W:$W "$IMG" PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/posthoc.fa -t 4 -e 400000000 -o $W/idx/$P-posthoc \
+            2> $W/res/index_$P-posthoc.log || { tail -30 $W/res/index_$P-posthoc.log; exit 1; }
+          tail -4 $W/res/index_$P-posthoc.log; du -sh $W/idx
       - uses: actions/upload-artifact@v4
         with: { name: "re-index-${{ matrix.panel }}", path: /home/runner/work4/idx/, retention-days: 5, compression-level: 1 }
       - uses: actions/upload-artifact@v4
@@ -998,16 +1009,20 @@ jobs:
             /usr/bin/time -v jellyfish count -m 31 -C -s 20M -t 4 --if cand.fa -o $x.jf $x.fa 2> $x.time; grep -E "Maximum resident|Elapsed" $x.time
             jellyfish dump -c -t $x.jf > $x.tsv; wc -l $x.tsv
           done
-          python3 $GITHUB_WORKSPACE/$F/realistic.py kmer-filter cand.fa genome.tsv inside.tsv kmers/kmers.fa res/kmers.json --max-outside 10
-          grep -c '>' kmers/kmers.fa; du -h kmers/kmers.fa
+          mkdir -p elsewhere   # POST HOC index arm: every candidate k-mer seen at least once outside region + partners
+          python3 $GITHUB_WORKSPACE/$F/realistic.py kmer-filter cand.fa genome.tsv inside.tsv kmers/kmers.fa res/kmers.json --max-outside 10 \
+            --elsewhere elsewhere/elsewhere.fa
+          grep -c '>' kmers/kmers.fa; du -h kmers/kmers.fa elsewhere/elsewhere.fa
       - uses: actions/upload-artifact@v4
         with: { name: re-kmers, path: /home/runner/work4/kmers/, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: re-elsewhere, path: /home/runner/work4/elsewhere/, retention-days: 5 }
       - uses: actions/upload-artifact@v4
         with: { name: re-res-kmers, path: /home/runner/work4/res/, retention-days: 30 }
 
   re-shard:
     needs: [re-plan, re-kmers]
-    if: ${{ !cancelled() && needs.re-kmers.result == 'success' }}
+    if: ${{ !cancelled() && needs.re-kmers.result == 'success' && inputs.reads_from == '' }}
     name: reads ${{ matrix.sample }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -1067,13 +1082,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: re-truth, path: /home/runner/work4 }
       - uses: actions/download-artifact@v4
+        if: inputs.reads_from == ''
         with: { pattern: "re-shard-${{ matrix.sample }}-*", path: /home/runner/work4/shards, merge-multiple: true }
-      - name: All 8 shards present; merge them; PanGenie once per panel
+      - uses: actions/download-artifact@v4
+        if: inputs.reads_from != ''
+        with: { pattern: "re-shard-${{ matrix.sample }}-*", path: /home/runner/work4/shards, merge-multiple: true, run-id: "${{ inputs.reads_from }}", github-token: "${{ github.token }}" }
+      - name: All 8 shards present; merge them; PanGenie once per panel and index (pre-registered, then the POST HOC arm)
         run: |
           mkdir -p $R $W/geno; ls -l $W/shards; [ $(ls $W/shards/shard_${S}_*.json | wc -l) = 8 ] || { echo "missing shards"; exit 1; }
           python3 pipeline/benchmark/frontier/realistic.py reads-merge $S $R/reads_$S.json $W/shards/shard_${S}_*.json
           zcat $W/shards/shard_${S}_*.fq.gz > $W/reads.fq; echo "$(( $(wc -l < $W/reads.fq) / 4 )) recruited reads"
-          for P in deconstruct pathwalk; do
+          for P in deconstruct pathwalk deconstruct-posthoc pathwalk-posthoc; do
             docker run --rm -v $W:$W "$IMG" PanGenie -f $W/idx/$P -i $W/reads.fq -s $S -j 4 -t 4 -e 400000000 -o $W/geno/${S}_$P 2> $W/geno/geno_$P.log \
               || { tail -30 $W/geno/geno_$P.log; exit 1; }
             tail -4 $W/geno/geno_$P.log
@@ -1082,10 +1101,10 @@ jobs:
       - name: Back to the panels' own calls; truvari (as frontier-heldout) and rtg vcfeval (genotype match) against the truth
         run: |
           F=pipeline/benchmark/frontier
-          for P in deconstruct pathwalk; do
-            G=$(ls $W/geno/${S}_${P}*genotyping*.vcf | head -1); grep -vc '^#' $G
-            $PY $F/heldout.py primitives $G $W/panels/$P.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
-            $PY $F/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$P.alleles.tsv $R/score_${S}_$P.json \
+          for P in deconstruct pathwalk deconstruct-posthoc pathwalk-posthoc; do
+            G=$(ls $W/geno/${S}_${P}_genotyping*.vcf | head -1); grep -vc '^#' $G; B=${P%-posthoc}
+            $PY $F/heldout.py primitives $G $W/panels/$B.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
+            $PY $F/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$B.alleles.tsv $R/score_${S}_$P.json \
               --sample $S --truth $W/truth/r22 --truth-sv $W/truthsv/r22 --ref $W/ref/chr22.fa --chrom chr22 \
               --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
             $PY $F/realistic.py vcfeval $R/calls_${S}_$P.vcf $R/vcfeval_${S}_$P.json --sample $S --truth $W/truth/r22 \

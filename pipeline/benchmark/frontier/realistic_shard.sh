@@ -17,13 +17,25 @@ REG=$(tr '\n' ' ' < "$O/batches.txt")
 echo "shard $K/$N of $S: $(wc -w <<< "$REG") contigs in $(wc -l < "$O/batches.txt") batches: $(cut -c1-300 <<< "$REG")"
 # One samtools call per batch (big contig, '*', or all small contigs), written to a local BAM first: S3 sometimes fails
 # a remote CRAM read mid-stream (runs 46552654794, 46558364853), and a failed batch is redone without duplicating reads.
+SRC=$URL
+local_copy() {   # some small-contig batches fail every time over HTTP on the 698-related CRAMs (run 46567820616)
+  [ "$SRC" != "$URL" ] && return 0
+  case $URL in *.cram) ;; *) return 1;; esac   # HG002's 60x BAM is too large to copy
+  mkdir -p "$W/local"; df -h "$W" >&2
+  for f in "" .crai; do
+    for i in 1 2 3; do curl -sS -f -C - --retry 6 --retry-all-errors -o "$W/local/reads.cram$f" "$URL$f" && break; sleep 30; done
+  done
+  samtools quickcheck "$W/local/reads.cram" || return 1
+  SRC=$W/local/reads.cram; echo "using a local copy of the CRAM ($(du -h "$SRC" | cut -f1))" >&2
+}
 batches() {
   set -f   # batches hold "*" (unplaced reads): no globbing
   while read -r B; do
     for try in 1 2 3 4 5; do
       # shellcheck disable=SC2086
-      samtools view -@ 3 -b --output-fmt-option level=1 -F 0xF00 "${A[@]}" -o "$O/batch.bam" "$URL" $B && break
-      echo "batch '$(cut -c1-60 <<< "$B")' attempt $try failed" >&2; [ $try = 5 ] && return 1; sleep $((try * 30))
+      samtools view -@ 3 -b --output-fmt-option level=1 -F 0xF00 "${A[@]}" -o "$O/batch.bam" "$SRC" $B && break
+      echo "batch '$(cut -c1-60 <<< "$B")' attempt $try failed ($SRC)" >&2; [ $try = 5 ] && return 1
+      if [ $try -ge 2 ]; then local_copy || sleep $((try * 30)); else sleep 30; fi
     done
     samtools fastq -F 0x900 "$O/batch.bam" 2>> "$O/fastq.log"; rm -f "$O/batch.bam"
   done < "$O/batches.txt"

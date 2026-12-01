@@ -171,3 +171,36 @@ def test_batches_keep_big_contigs_and_unplaced_alone():
     hdr = ["@SQ\tSN:chr1\tLN:248956422\n", "@SQ\tSN:chrUn_x\tLN:5000\n", "@SQ\tSN:chr21\tLN:46709983\n",
            "@SQ\tSN:HLA-A\tLN:3000\n"]
     assert realistic.batches(["chr1", "*", "chrUn_x", "HLA-A", "chr21"], hdr) == [["chr1"], ["*"], ["chr21"], ["chrUn_x", "HLA-A"]]
+
+
+def test_post_hoc_arm_is_separate_and_never_the_verdict(tmp_path):
+    res = tmp_path / "res"
+    res.mkdir()
+    for s, g, gph in (("HG00350", 0.03, -0.01), ("HG002", 0.02, 0.0)):
+        for p, f1 in (("deconstruct", 0.9), ("pathwalk", 0.9 + g), ("deconstruct-posthoc", 0.8), ("pathwalk-posthoc", 0.8 + gph)):
+            json.dump({"sd": {"f1": f1}}, open(res / f"vcfeval_{s}_{p}.json", "w"))
+    a = realistic.summarize(str(res), str(tmp_path / "o.json"))["analysis"]
+    assert a["paired_in_sd_f1_gain"] == {"HG002": 0.02, "HG00350": 0.03} and a["verdict"]["claim"] == "survives"
+    ph = a["post_hoc_index_elsewhere"]
+    assert ph["label"].startswith("POST HOC") and ph["paired_in_sd_f1_gain"] == {"HG002": 0.0, "HG00350": -0.01}
+    assert ph["verdict"]["claim"].startswith("post hoc arm")
+
+
+def test_combine_later_runs_win(tmp_path):
+    one = {"run": 1, "samples": {"A": {"x": 1}, "B": {"x": 1}}, "reads": {"A": {}}, "kmers": {"k": 1}}
+    two = {"run": 2, "samples": {"B": {"x": 2}}, "reads": {"B": {}}}
+    json.dump(one, open(tmp_path / "1.json", "w")); json.dump(two, open(tmp_path / "2.json", "w"))
+    d = realistic.combine(str(tmp_path / "o.json"), [str(tmp_path / "1.json"), str(tmp_path / "2.json")])
+    assert d["samples"] == {"A": {"x": 1}, "B": {"x": 2}} and set(d["reads"]) == {"A", "B"} and d["kmers"] == {"k": 1}
+    assert [r["run"] for r in d["runs"]] == [1, 2]
+
+
+def test_kmer_filter_writes_kmers_seen_elsewhere(tmp_path, monkeypatch):
+    monkeypatch.setattr(realistic, "K", 3)
+    (tmp_path / "c.fa").write_text(">region\nACGTTG\n")
+    (tmp_path / "all.tsv").write_text("ACG\t3\nCAA\t1\nAAC\t2\n")
+    (tmp_path / "in.tsv").write_text("ACG\t3\nCAA\t0\nAAC\t1\n")
+    st = realistic.kmer_filter(str(tmp_path / "c.fa"), str(tmp_path / "all.tsv"), str(tmp_path / "in.tsv"),
+                               str(tmp_path / "o.fa"), elsewhere_fa=str(tmp_path / "e.fa"))
+    assert sorted(dict(realistic.read_fasta(str(tmp_path / "e.fa"))).values()) == ["AAC", "CAA"]
+    assert st["kmers_seen_elsewhere"] == 2
