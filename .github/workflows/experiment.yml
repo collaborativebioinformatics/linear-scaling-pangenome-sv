@@ -1115,7 +1115,7 @@ jobs:
           OUT=frontier_realistic_rep${{ inputs.rep }}.json
           python3 pipeline/benchmark/frontier/realistic.py summarize res $OUT --previous docs/frontier_runs/frontier_heldout_reploo3c.json \
             --set run ${{ github.run_id }} --set panels_from_run "${{ inputs.from_run || github.run_id }}" --set panel_haplotypes ${{ inputs.panel }} \
-            --set reads "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped" --set samples_input "${{ inputs.samples }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set read_handling "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped" --set samples_input "${{ inputs.samples }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
             --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes; max_missing 1"
           echo "OUT=$OUT" >> $GITHUB_ENV
       - name: Commit the run summary to the branch (docs/frontier_runs/)
