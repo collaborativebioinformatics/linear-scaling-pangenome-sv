@@ -126,3 +126,42 @@ def test_toy_check(tmp_path):
         return str(path)
     r = realistic.toy_check(vcf(tmp_path / "s.vcf", 60), vcf(tmp_path / "m.vcf", 31), str(tmp_path / "o.json"))
     assert r["copied_bubble_kmers_flagged_nonunique"] is True and r["control_bubble_unchanged"] is True
+
+
+def test_shard_regions_cover_every_contig_once_and_balance():
+    hdr = ["@HD\tVN:1.6\n"] + [f"@SQ\tSN:c{i}\tLN:{l}\n" for i, l in enumerate([100, 90, 80, 50, 40, 30, 10, 5])]
+    sh = realistic.shard_regions(hdr, 3)
+    names = [r for s in sh for r in s]
+    assert sorted(names) == sorted([f"c{i}" for i in range(8)] + ["*"]) and len(names) == len(set(names))
+    load = [sum(dict((f"c{i}", l) for i, l in enumerate([100, 90, 80, 50, 40, 30, 10, 5])).get(r, 20) for r in s) for s in sh]
+    assert max(load) - min(load) <= 30
+    assert realistic.shard_regions(hdr, 3) == sh   # deterministic
+
+
+def test_canon():
+    assert realistic.canon("TTT") == "AAA" and realistic.canon("ACG") == "ACG" and realistic.revcomp("AACG") == "CGTT"
+
+
+def test_kmer_filter_drops_repeated_kmers_and_splits_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(realistic, "K", 3)
+    seq = "ACGTTGCAAC"
+    (tmp_path / "c.fa").write_text(f">region\n{seq}\n")
+    bad = realistic.canon("TTG")                     # k-mer at offset 3
+    (tmp_path / "all.tsv").write_text(f"{bad}\t50\n{realistic.canon('ACG')}\t12\n")
+    (tmp_path / "in.tsv").write_text(f"{bad}\t2\n{realistic.canon('ACG')}\t5\n")   # ACG: 7 outside, kept
+    st = realistic.kmer_filter(str(tmp_path / "c.fa"), str(tmp_path / "all.tsv"), str(tmp_path / "in.tsv"),
+                               str(tmp_path / "o.fa"), max_outside=10)
+    out = dict(realistic.read_fasta(str(tmp_path / "o.fa")))
+    # TTG (offset 3) and its reverse complement CAA (offset 6) are one canonical k-mer: both dropped
+    assert list(out.values()) == ["ACGTT", "TGCA", "AAC"]
+    assert st["candidate_kmers"] == 8 and st["dropped_kmers"] == 2 and st["distinct_dropped_kmers"] == 1
+
+
+def test_bbduk_counts_and_reads_merge(tmp_path):
+    (tmp_path / "b.log").write_text("Input:                  \t1000 reads \t\t150000 bases.\n"
+                                    "Contaminants:           \t12 reads (1.20%) \t1800 bases (1.20%)\n")
+    assert realistic.bbduk_counts(str(tmp_path / "b.log")) == (1000, 12)
+    for k, (i, kept, sec) in enumerate([(1000, 12, 60), (500, 3, 90)], 1):
+        json.dump({"shard": k, "reads_in": i, "reads_kept": kept, "seconds": sec}, open(tmp_path / f"s{k}.json", "w"))
+    r = realistic.reads_merge("S", str(tmp_path / "r.json"), [str(tmp_path / "s2.json"), str(tmp_path / "s1.json")])
+    assert (r["reads_streamed"], r["reads_recruited"], r["max_shard_seconds"], r["shards"]) == (1500, 15, 90, 2)

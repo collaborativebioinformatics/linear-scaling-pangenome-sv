@@ -7,6 +7,17 @@ pre-registered kill criteria. The panels and PanGenie steps are heldout.py's; th
     realistic.py truth-samples               "SAMPLE:S3DIR ..." for tier4/truth.sh (TRUTH_SAMPLES); GIAB rows left out
     realistic.py partners SUPERDUPS.txt.gz CHROM START END OUT.bed
         UCSC genomicSuperDups partner intervals of CHROM:START-END on other chromosomes, merged (index fallback).
+    realistic.py shard-regions HEADER.sam N K
+        Whole contigs of the read file's @SQ lines (plus '*', the reads with no position) split into N shards of
+        similar length, largest first; prints shard K's regions (1-based K). Every primary read is in one shard.
+    realistic.py candidates CHR22.fa OUT.fa PANEL.bubbles.vcf ...
+        The sequences whose 31-mers can recruit a read: chr22:18.5-21.6 Mb (the region with 100 kb flanks) and every
+        panel allele with 30 bp of reference on each side.
+    realistic.py kmer-filter CAND.fa ALL.tsv INSIDE.tsv OUT.fa OUT.json [--max-outside 10]
+        ALL.tsv / INSIDE.tsv: jellyfish dump -c -t of the candidates' canonical 31-mers counted in GRCh38 and in the
+        region + SD partners. A k-mer seen more than --max-outside times elsewhere (Alu, L1, ...) is dropped; OUT.fa
+        holds the remaining runs of k-mers as sequences (the BBDuk reference).
+    realistic.py reads-merge SAMPLE OUT.json SHARD.json ...
     realistic.py toy OUTDIR                  heldout.py's toy plus ref_multi.fa: an extra chromosome copying the
                                              reference around the second toy bubble (is it flagged as non-unique?)
     realistic.py toy-check SINGLE.vcf MULTI.vcf OUT.json
@@ -34,6 +45,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 TABLE = os.path.join(HERE, "..", "tier4", "haps_realistic.tsv")
 PANELS = ("deconstruct", "pathwalk")
+K = 31                                    # PanGenie's k-mer size
+FLANKED = ("chr22", 18_500_000, 21_600_000)   # 22q11.2 (chr22:18.6-21.5 Mb) with 100 kb flanks
+UNPLACED_WEIGHT = 0.05                    # '*' (reads with no position) counted as 5% of the genome when sharding
 BOOT_N, BOOT_SEED = 10_000, 20261130
 # docs/FRONTIER_REALISTIC.md, "Kill criteria"
 MEDIAN_MIN, HG002_MIN, TRANSFER_DROP = 0.01, 0.005, 0.05
@@ -111,6 +125,119 @@ def partners(sd_txt, chrom, start, end, out):
     iv = merge(iv)
     write_bed(iv, out)
     return iv
+
+
+# ---------------------------------------------------------------- sharded read recruitment
+def shard_regions(header_lines, n):
+    """[[region, ...] per shard]: whole contigs by length (LPT), '*' weighted UNPLACED_WEIGHT of the total."""
+    sq = []
+    for line in header_lines:
+        if line.startswith("@SQ"):
+            f = dict(x.split(":", 1) for x in line.rstrip("\n").split("\t")[1:] if ":" in x)
+            sq.append((f["SN"], int(f["LN"])))
+    total = sum(l for _, l in sq)
+    items = sorted(sq + [("*", int(total * UNPLACED_WEIGHT))], key=lambda x: (-x[1], x[0]))
+    shards, load = [[] for _ in range(n)], [0] * n
+    for name, length in items:
+        i = load.index(min(load))
+        shards[i].append(name); load[i] += length
+    return shards
+
+
+def revcomp(s):
+    return s.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+
+
+def canon(k):
+    r = revcomp(k)
+    return k if k <= r else r
+
+
+def read_fasta(path):
+    name, seq = None, []
+    for line in open(path):
+        if line.startswith(">"):
+            if name is not None:
+                yield name, "".join(seq)
+            name, seq = line[1:].split()[0], []
+        else:
+            seq.append(line.strip().upper())
+    if name is not None:
+        yield name, "".join(seq)
+
+
+def candidates(chr22_fa, out, vcfs):
+    chrom = dict(read_fasta(chr22_fa))[FLANKED[0]]
+    n = 0
+    with open(out, "w") as fh:
+        fh.write(f">region\n{chrom[FLANKED[1]:FLANKED[2]]}\n")
+        for v in vcfs:
+            for line in open(v):
+                if line.startswith("#"):
+                    continue
+                f = line.split("\t")
+                s0 = int(f[1]) - 1; e0 = s0 + len(f[3])
+                for alt in f[4].split(","):
+                    n += 1
+                    fh.write(f">a{n}\n{chrom[max(0, s0 - K + 1):s0]}{alt}{chrom[e0:e0 + K - 1]}\n")
+    return n
+
+
+def load_counts(path):
+    out = {}
+    for line in open(path):
+        k, c = line.split()
+        out[k] = int(c)
+    return out
+
+
+def kmer_filter(cand_fa, all_tsv, inside_tsv, out_fa, max_outside=10):
+    """Keep runs of candidate k-mers seen at most max_outside times in GRCh38 outside region + partners."""
+    total, inside = load_counts(all_tsv), load_counts(inside_tsv)
+    st = {"candidate_kmers": 0, "dropped_kmers": 0, "kept_segments": 0, "max_outside": max_outside}
+    dropped = set()
+    with open(out_fa, "w") as fh:
+        for name, seq in read_fasta(cand_fa):
+            run = None
+            for i in range(len(seq) - K + 2):
+                k = seq[i:i + K] if i <= len(seq) - K else None
+                keep = False
+                if k is not None and "N" not in k:
+                    c = canon(k)
+                    st["candidate_kmers"] += 1
+                    keep = total.get(c, 0) - inside.get(c, 0) <= max_outside
+                    if not keep:
+                        st["dropped_kmers"] += 1; dropped.add(c)
+                if keep and run is None:
+                    run = i
+                elif not keep and run is not None:
+                    st["kept_segments"] += 1
+                    fh.write(f">{name}_{run}\n{seq[run:i - 1 + K]}\n")
+                    run = None
+    st["distinct_dropped_kmers"] = len(dropped)
+    return st
+
+
+def bbduk_counts(log):
+    """(reads in, reads matched) from BBDuk's stderr."""
+    reads_in = matched = None
+    for line in open(log):
+        f = line.split()
+        if line.startswith("Input:") and len(f) > 1:
+            reads_in = int(f[1])
+        elif line.startswith(("Contaminants:", "Total Removed:")) and len(f) > 1 and matched is None:
+            matched = int(f[1])
+    return reads_in, matched
+
+
+def reads_merge(sample, out, shard_jsons):
+    sh = sorted((json.load(open(p)) for p in shard_jsons), key=lambda x: x["shard"])
+    tot = lambda k: sum(x[k] for x in sh) if all(x.get(k) is not None for x in sh) else None  # noqa: E731
+    res = {"sample": sample, "mode": "sharded recruitment (BBDuk k=31, repeat-filtered k-mers)", "shards": len(sh),
+           "reads_streamed": tot("reads_in"), "reads_recruited": tot("reads_kept"),
+           "max_shard_seconds": max((x["seconds"] for x in sh), default=None), "per_shard": sh}
+    json.dump(res, open(out, "w"), indent=1)
+    return res
 
 
 # ---------------------------------------------------------------- truth and vcfeval
@@ -398,6 +525,16 @@ def main(argv=None):
     p = sub.add_parser("partners")
     for k in ("sd_txt", "chrom", "start", "end", "out"):
         p.add_argument(k)
+    sr = sub.add_parser("shard-regions"); sr.add_argument("header"); sr.add_argument("n", type=int); sr.add_argument("k", type=int)
+    c = sub.add_parser("candidates"); c.add_argument("chr22"); c.add_argument("out"); c.add_argument("vcfs", nargs="+")
+    kf = sub.add_parser("kmer-filter")
+    for k in ("cand", "all_tsv", "inside_tsv", "out_fa", "out_json"):
+        kf.add_argument(k)
+    kf.add_argument("--max-outside", type=int, default=10)
+    rm = sub.add_parser("reads-merge"); rm.add_argument("sample"); rm.add_argument("out"); rm.add_argument("shards", nargs="+")
+    bc = sub.add_parser("shard-json")
+    for k in ("sample", "shard", "regions", "bbduk_log", "kept_fq", "seconds", "out"):
+        bc.add_argument(k)
     t = sub.add_parser("toy"); t.add_argument("out")
     tc = sub.add_parser("toy-check"); tc.add_argument("single"); tc.add_argument("multi"); tc.add_argument("out")
     v = sub.add_parser("vcfeval"); v.add_argument("calls"); v.add_argument("out_json")
@@ -419,6 +556,21 @@ def main(argv=None):
     elif a.cmd == "partners":
         iv = partners(a.sd_txt, a.chrom, int(a.start), int(a.end), a.out)
         print(f"{len(iv)} partner intervals, {sum(e - s for _, s, e in iv)} bp")
+    elif a.cmd == "shard-regions":
+        print(" ".join(shard_regions(open(a.header), a.n)[a.k - 1]))
+    elif a.cmd == "candidates":
+        print(f"{candidates(a.chr22, a.out, a.vcfs)} panel alleles")
+    elif a.cmd == "kmer-filter":
+        st = kmer_filter(a.cand, a.all_tsv, a.inside_tsv, a.out_fa, a.max_outside)
+        json.dump(st, open(a.out_json, "w"), indent=1); print(json.dumps(st))
+    elif a.cmd == "reads-merge":
+        print(json.dumps({k: v for k, v in reads_merge(a.sample, a.out, a.shards).items() if k != "per_shard"}))
+    elif a.cmd == "shard-json":
+        reads_in, _ = bbduk_counts(a.bbduk_log)
+        kept = sum(1 for _ in gzip.open(a.kept_fq, "rt")) // 4
+        res = {"sample": a.sample, "shard": int(a.shard), "regions": len(a.regions.split()), "reads_in": reads_in,
+               "reads_kept": kept, "seconds": int(a.seconds)}
+        json.dump(res, open(a.out, "w"), indent=1); print(json.dumps(res))
     elif a.cmd == "toy":
         toy(a.out)
     elif a.cmd == "toy-check":

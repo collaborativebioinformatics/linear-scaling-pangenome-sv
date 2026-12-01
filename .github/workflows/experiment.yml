@@ -46,11 +46,6 @@ on:
       samples:
         description: "frontier-realistic: genotype only these held-out people (comma-separated; empty = all of tier4/haps_realistic.tsv)"
         default: ""
-      reads_mode:
-        description: "frontier-realistic: all = every read streamed into PanGenie (falls back to recruit on failure); recruit = BBDuk k=31 recruitment"
-        type: choice
-        options: [all, recruit]
-        default: all
 
 env:
   HELDOUT_LEAVE_OUT: ${{ inputs.leave_out }}   # tier4/sets.py heldout: extra samples kept out of the panel
@@ -892,17 +887,22 @@ jobs:
   # Pre-registered test. The graph and panels are ho-plan/ho-prep/ho-build's (all 20 samples of tier4/haps_heldout.tsv,
   # max_missing 1), or the ho-panels artifact of `from_run`. Held-out people: tier4/haps_realistic.tsv (10 HPRC release 2
   # samples with 1000 Genomes 30x CRAMs, plus HG002). Per panel one PanGenie index against full GRCh38 (no alts, decoys or
-  # HLA) or, if that does not fit, chr22 plus the genomicSuperDups partners of 22q11.2. Per person the whole-genome reads
-  # (frontier/realistic_genotype.sh), truvari as before and rtg vcfeval (genotype match) split SD vs other.
+  # HLA) or, if that does not fit, chr22 plus the genomicSuperDups partners of 22q11.2. Reads: every primary read of the
+  # whole-genome file, in 8 shards per person (one full stream did not fit the 6-hour job limit), kept if it shares a
+  # 31-mer with the region, its flanks or a panel allele that is not repeated more than 10 times elsewhere in GRCh38
+  # (re-kmers). re-merge runs PanGenie once per panel on the person's recruited reads, truvari as before and rtg vcfeval.
   re-plan:
     if: inputs.stage == 'frontier-realistic'
     runs-on: ubuntu-latest
     outputs:
       samples: ${{ steps.p.outputs.samples }}
+      shards: ${{ steps.p.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: echo "samples=$(python3 pipeline/benchmark/frontier/realistic.py samples --only '${{ inputs.samples }}')" | tee -a $GITHUB_OUTPUT
+        run: |
+          echo "samples=$(python3 pipeline/benchmark/frontier/realistic.py samples --only '${{ inputs.samples }}')" | tee -a $GITHUB_OUTPUT
+          echo "shards=[1, 2, 3, 4, 5, 6, 7, 8]" | tee -a $GITHUB_OUTPUT
 
   re-truth:   # assembly truths from the winnowmap BAMs (tier3/truth_calls.py) for the HPRC people, GIAB Q100 v5.0q for HG002
     if: inputs.stage == 'frontier-realistic'
@@ -923,7 +923,7 @@ jobs:
     if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && needs.ho-pangenie.result == 'success' && (needs.ho-build.result == 'success' || inputs.from_run != '') }}
     name: index ${{ matrix.panel }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 120
     permissions: { actions: read, contents: read }
     strategy:
       fail-fast: false
@@ -934,43 +934,29 @@ jobs:
       - uses: actions/checkout@v4
       - name: Free disk, samtools, PanGenie image
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update -q && sudo apt-get install -y -q samtools && python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
-          docker pull -q "$IMG"; free -m; swapon --show || true
-      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+          docker pull -q "$IMG"
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
       - uses: actions/download-artifact@v4
         if: inputs.from_run == ''
         with: { name: ho-panels, path: /home/runner/work4/panels }
       - uses: actions/download-artifact@v4
         if: inputs.from_run != ''
         with: { name: ho-panels, path: /home/runner/work4/panels, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
-      - name: GRCh38 primary assembly (NYGC analysis set without alts, decoys, HLA; chr22 replaced by the Ensembl chr22 the panels use)
-        run: |
-          mkdir -p $W/nygc && cd $W/nygc
-          B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
-          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
-            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
-          cut -f1 GRCh38_full_analysis_set_plus_decoy_hla.fa.fai | grep -v -e '_alt$' -e '^HLA-' -e '_decoy$' -e '^chr22$' > keep.txt
-          samtools faidx GRCh38_full_analysis_set_plus_decoy_hla.fa -r keep.txt > $W/genome.fa && cat $W/ref/chr22.fa >> $W/genome.fa
-          rm GRCh38_full_analysis_set_plus_decoy_hla.fa*; wc -l < keep.txt; du -h $W/genome.fa; df -h /
       - name: PanGenie-index (full GRCh38 first; chr22 + genomicSuperDups partners of 22q11.2 if that fails)
         run: |
           mkdir -p $W/idx $W/res; D() { docker run --rm -v $W:$W "$IMG" "$@"; }
           ( while sleep 20; do free -m | awk '/^Mem/ {print $3}'; done ) > $W/mem.log & M=$!
           T0=$(date +%s); REFNAME="GRCh38 primary (chr1-22, X, Y, M, EBV, unlocalized, unplaced)"; E=3000000000; NOTE=""
-          if ! timeout 200m bash -c "docker run --rm -v $W:$W $IMG PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/genome.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log"; then
-            NOTE="full GRCh38 failed after $(( $(date +%s) - T0 )) s: $(tail -2 $W/res/index_$P.log | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)"; echo "$NOTE"; dmesg 2>/dev/null | grep -i -m3 oom || true
+          if ! timeout 100m bash -c "docker run --rm -v $W:$W $IMG PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/genome.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log"; then
+            NOTE="full GRCh38 failed after $(( $(date +%s) - T0 )) s: $(tail -2 $W/res/index_$P.log | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)"; echo "$NOTE"
             rm -f $W/idx/$P*; T0=$(date +%s); E=400000000
-            for i in 1 2 3 4 5; do   # a truncated download broke run 46495187304
-              curl -sS -f --retry 6 --retry-all-errors -o $W/sd.txt.gz https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/genomicSuperDups.txt.gz && gzip -t $W/sd.txt.gz && break; sleep 30; done
-            python3 pipeline/benchmark/frontier/realistic.py partners $W/sd.txt.gz chr22 18600000 21500000 $W/partners.bed | tee $W/res/partners.txt
-            samtools faidx $W/genome.fa
-            awk '{print $1":"$2+1"-"$3}' $W/partners.bed > $W/partners.reg
-            { cat $W/ref/chr22.fa; samtools faidx $W/genome.fa -r $W/partners.reg | sed 's/^>\(.*\):\(.*\)-\(.*\)/>\1_\2_\3/'; } > $W/small.fa
-            REFNAME="chr22 + $(grep -c '>' $W/small.fa | awk '{print $1 - 1}') genomicSuperDups partner intervals of chr22:18.6-21.5 Mb"
+            cat $W/ref/chr22.fa $W/partners.fa > $W/small.fa
+            REFNAME="chr22 + $(grep -c '>' $W/partners.fa) genomicSuperDups partner intervals of chr22:18.6-21.5 Mb ($(awk '{n += $3 - $2} END {print n}' $W/partners.bed) bp)"
             D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/small.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log || { tail -30 $W/res/index_$P.log; exit 1; }
           fi
-          T1=$(date +%s); kill $M; tail -15 $W/res/index_$P.log; ls -l $W/idx; du -sh $W/idx
+          T1=$(date +%s); kill $M; tail -6 $W/res/index_$P.log; du -sh $W/idx
           export REFNAME E NOTE WALL=$((T1 - T0))
           python3 -c "import json, os; e = os.environ; json.dump({'reference': e['REFNAME'], 'jellyfish_hash': int(e['E']), 'wall_seconds': int(e['WALL']),
             'full_grch38_attempt': e['NOTE'] or 'succeeded', 'host_mem_peak_mb': max(map(int, open(e['W'] + '/mem.log').read().split() or [0])),
@@ -982,12 +968,76 @@ jobs:
         if: always()
         with: { name: "re-res-index-${{ matrix.panel }}", path: /home/runner/work4/res/, retention-days: 30 }
 
-  re-genotype:
-    needs: [ho-pangenie, re-plan, re-truth, re-index]
+  re-kmers:   # the recruiting k-mers: region + 100 kb flanks + panel alleles, minus those seen > 10 times in GRCh38 outside region + SD partners
+    needs: [ho-build]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && (needs.ho-build.result == 'success' || inputs.from_run != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { actions: read, contents: read }
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, samtools, jellyfish (Ubuntu packages)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -y -q samtools jellyfish && jellyfish --version
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run == ''
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run != ''
+        with: { name: ho-panels, path: /home/runner/work4/panels, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - name: Count the candidate k-mers in GRCh38 and in region + partners; keep those seen <= 10 times elsewhere
+        run: |
+          F=pipeline/benchmark/frontier; mkdir -p $W/res $W/kmers; cd $W
+          python3 $GITHUB_WORKSPACE/$F/realistic.py candidates ref/chr22.fa cand.fa panels/deconstruct.bubbles.vcf panels/pathwalk.bubbles.vcf
+          { samtools faidx ref/chr22.fa chr22:18500001-21600000; cat partners.fa; } > inside.fa
+          for x in genome inside; do
+            /usr/bin/time -v jellyfish count -m 31 -C -s 20M -t 4 --if cand.fa -o $x.jf $x.fa 2> $x.time; grep -E "Maximum resident|Elapsed" $x.time
+            jellyfish dump -c -t $x.jf > $x.tsv; wc -l $x.tsv
+          done
+          python3 $GITHUB_WORKSPACE/$F/realistic.py kmer-filter cand.fa genome.tsv inside.tsv kmers/kmers.fa res/kmers.json --max-outside 10
+          grep -c '>' kmers/kmers.fa; du -h kmers/kmers.fa
+      - uses: actions/upload-artifact@v4
+        with: { name: re-kmers, path: /home/runner/work4/kmers/, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: re-res-kmers, path: /home/runner/work4/res/, retention-days: 30 }
+
+  re-shard:
+    needs: [re-plan, re-kmers]
+    if: ${{ !cancelled() && needs.re-kmers.result == 'success' }}
+    name: reads ${{ matrix.sample }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.re-plan.outputs.samples) }}
+        shard: ${{ fromJSON(needs.re-plan.outputs.shards) }}
+    env: { W: /home/runner/work4, S: "${{ matrix.sample }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q samtools bbmap pv && samtools --version | head -1
+      - uses: actions/download-artifact@v4
+        with: { name: re-kmers, path: /home/runner/work4 }
+      - name: NYGC GRCh38 reference the CRAMs were written against
+        if: matrix.sample != 'HG002'
+        run: |
+          mkdir -p $W/nygc && cd $W/nygc; B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
+          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
+            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
+      - run: bash pipeline/benchmark/frontier/realistic_shard.sh $S 8 ${{ matrix.shard }} $W/out
+      - uses: actions/upload-artifact@v4
+        with: { name: "re-shard-${{ matrix.sample }}-${{ matrix.shard }}", path: "/home/runner/work4/out/shard_*", retention-days: 5, compression-level: 0 }
+
+  re-merge:
+    needs: [ho-pangenie, re-plan, re-truth, re-index, re-shard]
     if: ${{ !cancelled() && needs.re-index.result == 'success' && needs.re-truth.result == 'success' }}
     name: genotype ${{ matrix.sample }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 240
     permissions: { actions: read, contents: read }
     strategy:
       fail-fast: false
@@ -997,10 +1047,8 @@ jobs:
            IMG: "${{ needs.ho-pangenie.outputs.image }}" }
     steps:
       - uses: actions/checkout@v4
-      - name: Free disk; samtools, BBTools (Ubuntu packages), pysam, truvari, RTG Tools 3.12.1, PanGenie and PGGB (bcftools) images
+      - name: pysam, truvari, RTG Tools 3.12.1, PanGenie and PGGB (bcftools) images
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q samtools bbmap && samtools --version | head -1
           python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam "truvari==5.5.0"
           curl -sSL -o rtg.zip https://github.com/RealTimeGenomics/rtg-tools/releases/download/3.12.1/rtg-tools-3.12.1-linux-x64.zip
           unzip -q rtg.zip -d /home/runner && mv /home/runner/rtg-tools-3.12.1 /home/runner/rtg && printf 'RTG_TALKBACK=false\nRTG_USAGE=false\n' >> /home/runner/rtg/rtg.cfg
@@ -1016,15 +1064,18 @@ jobs:
         with: { pattern: "re-index-*", path: /home/runner/work4/idx, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { name: re-truth, path: /home/runner/work4 }
-      - name: NYGC GRCh38 reference the CRAMs were written against
-        if: matrix.sample != 'HG002'
+      - uses: actions/download-artifact@v4
+        with: { pattern: "re-shard-${{ matrix.sample }}-*", path: /home/runner/work4/shards, merge-multiple: true }
+      - name: All 8 shards present; merge them; PanGenie once per panel
         run: |
-          mkdir -p $W/nygc && cd $W/nygc; B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
-          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
-            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
-      - name: Whole-genome reads into PanGenie, both panels (frontier/realistic_genotype.sh)
-        run: |
-          bash pipeline/benchmark/frontier/realistic_genotype.sh $S ${{ inputs.reads_mode }}
+          mkdir -p $R $W/geno; ls -l $W/shards; [ $(ls $W/shards/shard_${S}_*.json | wc -l) = 8 ] || { echo "missing shards"; exit 1; }
+          python3 pipeline/benchmark/frontier/realistic.py reads-merge $S $R/reads_$S.json $W/shards/shard_${S}_*.json
+          zcat $W/shards/shard_${S}_*.fq.gz > $W/reads.fq; echo "$(( $(wc -l < $W/reads.fq) / 4 )) recruited reads"
+          for P in deconstruct pathwalk; do
+            docker run --rm -v $W:$W "$IMG" PanGenie -f $W/idx/$P -i $W/reads.fq -s $S -j 4 -t 4 -e 400000000 -o $W/geno/${S}_$P 2> $W/geno/geno_$P.log \
+              || { tail -30 $W/geno/geno_$P.log; exit 1; }
+            tail -4 $W/geno/geno_$P.log
+          done
           for f in $W/geno/${S}_*genotyping*.vcf; do gzip -c $f > $R/$(basename $f).gz; done
       - name: Back to the panels' own calls; truvari (as frontier-heldout) and rtg vcfeval (genotype match) against the truth
         run: |
@@ -1044,7 +1095,7 @@ jobs:
         with: { name: "re-res-${{ matrix.sample }}", path: /home/runner/work4/res/, retention-days: 30 }
 
   re-summary:
-    needs: [ho-pangenie, re-index, re-genotype]
+    needs: [ho-pangenie, re-index, re-kmers, re-merge]
     if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' }}
     runs-on: ubuntu-latest
     permissions:
@@ -1062,7 +1113,7 @@ jobs:
           OUT=frontier_realistic_rep${{ inputs.rep }}.json
           python3 pipeline/benchmark/frontier/realistic.py summarize res $OUT --previous docs/frontier_runs/frontier_heldout_reploo3c.json \
             --set run ${{ github.run_id }} --set panels_from_run "${{ inputs.from_run || github.run_id }}" --set panel_haplotypes ${{ inputs.panel }} \
-            --set reads_mode_requested ${{ inputs.reads_mode }} --set samples_input "${{ inputs.samples }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set reads "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped" --set samples_input "${{ inputs.samples }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
             --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes; max_missing 1"
           echo "OUT=$OUT" >> $GITHUB_ENV
       - name: Commit the run summary to the branch (docs/frontier_runs/)
