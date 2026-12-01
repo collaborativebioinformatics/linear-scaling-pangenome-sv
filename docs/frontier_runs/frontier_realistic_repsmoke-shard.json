@@ -62,24 +62,7 @@
   }
  },
  "reads": "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped",
- "index": {
-  "deconstruct": {
-   "reference": "chr22 + 60 genomicSuperDups partner intervals of chr22:18.6-21.5 Mb (605573 bp)",
-   "jellyfish_hash": 400000000,
-   "wall_seconds": 7,
-   "full_grch38_attempt": "full GRCh38 failed after 34 s: terminate called after throwing an instance of 'jellyfish::large_hash::array_base<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, jellyfish::large_hash::unbounded_array<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, allocat",
-   "host_mem_peak_mb": 4321,
-   "image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a"
-  },
-  "pathwalk": {
-   "reference": "chr22 + 60 genomicSuperDups partner intervals of chr22:18.6-21.5 Mb (605573 bp)",
-   "jellyfish_hash": 400000000,
-   "wall_seconds": 13,
-   "full_grch38_attempt": "full GRCh38 failed after 40 s: terminate called after throwing an instance of 'jellyfish::large_hash::array_base<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, jellyfish::large_hash::unbounded_array<jellyfish::mer_dna_ns::mer_base_static<unsigned long, 0>, unsigned long, atomic::gcc, allocat",
-   "host_mem_peak_mb": 3010,
-   "image": "quay.io/biocontainers/pangenie:4.2.1--h077b44d_0@sha256:db24bebb23958d0ecfe765dc73bae5bfea58970552561285832c823efc02e66a"
-  }
- },
+ "index": {},
  "samples": {},
  "kmers": {
   "candidate_kmers": 13542972,
@@ -130,7 +113,7 @@
   "copied_bubble_kmers_flagged_nonunique": true,
   "control_bubble_unchanged": true
  },
- "run": 46552654794,
+ "run": 46555781943,
  "panels_from_run": 46495187304,
  "panel_haplotypes": 40,
  "samples_input": "HG00350",
