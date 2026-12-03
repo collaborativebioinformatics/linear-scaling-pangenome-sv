@@ -4,6 +4,7 @@
 #   HG002             GIAB HG002 Q100 v5.0q benchmark (giab_truth.py); SV scoring uses its stvar regions
 # Writes $W/truth/<region>_<sample>_<hap>.{vcf,bed} and $W/truthsv/<region>_<sample>_<hap>.bed.
 #   truth.sh REGION [REGION ...]      (needs fetch_ref.sh for each chromosome first)
+# TRUTH_SAMPLES="SAMPLE:S3DIR ..." replaces the assembly-truth samples (frontier-realistic: frontier/realistic.py truth-samples).
 set -euo pipefail
 T=$(dirname "$(readlink -f "$0")"); T3=$T/../tier3; PY=${PY:-python3}; W=${W:-$PWD/work}
 mkdir -p "$W/truth" "$W/truthsv" "$W/giab"; cd "$W"
@@ -16,7 +17,7 @@ done
 S3=https://s3-us-west-2.amazonaws.com/human-pangenomics/working
 for reg in "$@"; do
   read -r chrom start end < <(python3 "$T/sets.py" region "$reg")
-  for s in HG00673:HPRC HG00733:HPRC_PLUS; do
+  for s in ${TRUTH_SAMPLES:-HG00673:HPRC HG00733:HPRC_PLUS}; do
     n=${s%%:*}; b=${s#*:}
     for h in 1 2; do
       out=truth/${reg}_${n}_$h

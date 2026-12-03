@@ -24,10 +24,14 @@ def docker(cmd, mounts):
     return subprocess.run(args + [IMG, "bash", "-c", cmd], check=True, capture_output=True, text=True).stdout
 
 
-def graph_vcf(gfa, out, chrom, region_start, ref, bub="-l 0 -a 100000"):
+def graph_vcf(gfa, out, chrom, region_start, ref, bub="-l 0 -a 100000", vcf=False):
     d = os.path.dirname(os.path.abspath(gfa))
-    raw = docker(f"vg deconstruct -P GRCh38 -a {os.path.abspath(gfa)} 2>/dev/null > /tmp/d.vcf && "
-                 f"vcfbub {bub} --input /tmp/d.vcf > /tmp/b.vcf && vcfwave -I 1000 /tmp/b.vcf 2>/dev/null", [d])
+    if vcf:   # an already deconstructed VCF (Frontier E2): bub "none" keeps every record; drop the alleles no sample carries
+        bubs = f"cat {os.path.abspath(gfa)}" if bub == "none" else f"vcfbub {bub} --input {os.path.abspath(gfa)}"
+        raw = docker(f"{bubs} | bcftools view -a -c 1 -Ov - > /tmp/b.vcf && vcfwave -I 1000 /tmp/b.vcf 2>/dev/null", [d])
+    else:
+        raw = docker(f"vg deconstruct -P GRCh38 -a {os.path.abspath(gfa)} 2>/dev/null > /tmp/d.vcf && "
+                     f"vcfbub {bub} --input /tmp/d.vcf > /tmp/b.vcf && vcfwave -I 1000 /tmp/b.vcf 2>/dev/null", [d])
     with open(out, "w") as fh:
         for line in raw.splitlines():
             if line.startswith("##contig"):
@@ -126,7 +130,7 @@ def prf(tpb, fn, tpc, fp):
 def main(argv=None):
     global SD
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("gfa"); ap.add_argument("out_json")
+    ap.add_argument("gfa", help="graph GFA, or with --vcf a VCF already deconstructed on GRCh38"); ap.add_argument("out_json")
     ap.add_argument("--chrom", required=True); ap.add_argument("--region-start", type=int, required=True)
     ap.add_argument("--ref", required=True); ap.add_argument("--truth", required=True, help="prefix: PREFIX_SAMPLE_HAP.vcf/.bed")
     ap.add_argument("--haps", nargs="+", required=True); ap.add_argument("--segdups", required=True)
@@ -134,12 +138,15 @@ def main(argv=None):
     ap.add_argument("--truth-sv", help="prefix for the SV (>= 50 bp) scoring; default --truth (Tier 4: GIAB stvar regions)")
     ap.add_argument("--bub", default="-l 0 -a 100000",
                     help="vcfbub options; the default is the PGGB pipeline's (sensitivity check: '-l 0 -a 10000')")
+    ap.add_argument("--vcf", action="store_true", help="GFA is a VCF in reference coordinates (use --region-start 0)")
+    ap.add_argument("--score-vcf", help="score this phased VCF (GRCh38 coordinates, a column per sample, e.g. "
+                    "frontier/pathwalk_call.py) as is, instead of calling the graph with vg deconstruct")
     a = ap.parse_args(argv)
     SD = load_bed(a.segdups, a.chrom)
     work = os.path.splitext(a.out_json)[0] + "_work"
     os.makedirs(work, exist_ok=True)
-    gv = graph_vcf(a.gfa, os.path.join(work, "graph.vcf"), a.chrom, a.region_start, a.ref, a.bub)
-    result = {"gfa": a.gfa, "vcfbub": a.bub, "haps": {}}
+    gv = a.score_vcf or graph_vcf(a.gfa, os.path.join(work, "graph.vcf"), a.chrom, a.region_start, a.ref, a.bub, a.vcf)
+    result = {"gfa": a.gfa, "vcfbub": None if a.score_vcf else a.bub, "score_vcf": a.score_vcf, "haps": {}}
     totals = {m: {k: {"sd": 0, "other": 0} for k in ("tp-base", "fn", "tp-comp", "fp")} for m in ("all", "sv")}
     for h in a.haps:
         s, hp = h.split("#")
