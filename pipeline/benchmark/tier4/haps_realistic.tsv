@@ -1,0 +1,19 @@
+# Held-out people for the realistic test (docs/FRONTIER_REALISTIC.md). Not in the graph: the graph panel is all 20
+# samples of haps_heldout.tsv (HG00673 included). Selection rule, fixed before any run: HPRC release 2 samples with a
+# 1000 Genomes 30x NYGC CRAM (2504 or 698-related index), not in haps_heldout.tsv, not HG00673/HG00733/HG002;
+# per superpopulation (AFR, AMR, EAS, EUR, SAS) the candidates sorted by name, shuffled with random.Random(42), and the
+# first two whose CRAM+CRAI and winnowmap GRCh38_no_alt hap1/hap2 BAM+BAI all answered HTTP 200 (all first two did).
+# truth: the human-pangenomics S3 directory of the winnowmap BAMs (tier4/truth.sh), or GIAB (HG002, Q100 v5.0q).
+# subsample: samtools view -s argument (HG002's 60x GIAB BAM to ~30x, as in the frontier-heldout runs).
+sample	population	superpopulation	truth	reads_url	subsample
+NA18906	YRI	AFR	HPRC_PLUS	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3989364/NA18906.final.cram
+HG02984	GWD	AFR	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3989106/HG02984.final.cram
+HG01109	PUR	AMR	HPRC_PLUS	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3988842/HG01109.final.cram
+HG00738	PUR	AMR	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3988825/HG00738.final.cram
+HG02135	KHV	EAS	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3988994/HG02135.final.cram
+HG02178	CDX	EAS	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/data/ERR3242174/HG02178.final.cram
+HG00350	FIN	EUR	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/data/ERR3240254/HG00350.final.cram
+HG00320	FIN	EUR	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/data/ERR3240238/HG00320.final.cram
+NA20870	GIH	SAS	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/data/ERR3240013/NA20870.final.cram
+HG03654	PJL	SAS	HPRC	https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/ERR3989196/HG03654.final.cram
+HG002	AJ	EUR	GIAB	https://ftp.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam	42.72

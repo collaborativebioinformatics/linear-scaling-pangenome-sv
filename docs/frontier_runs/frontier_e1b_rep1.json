@@ -1,0 +1,5234 @@
+{
+ "build": "p98-k311",
+ "loci": {
+  "r17": {
+   "region": [
+    "chr17",
+    45400000,
+    46600000
+   ],
+   "extract": {
+    "region": [
+     "chr17",
+     45400000,
+     46600000
+    ],
+    "grch38_offset": 45399991,
+    "grch38_bp": 1200026,
+    "stretches": {
+     "HG002#1#chr17:46707165-48270717": {
+      "locus_bp": 1540736,
+      "grch38_span": [
+       45399991,
+       46598518
+      ],
+      "steps": 73620
+     },
+     "HG002#2#chr17:46078163-47198723": {
+      "locus_bp": 1116998,
+      "grch38_span": [
+       45399991,
+       46599491
+      ],
+      "steps": 49967
+     },
+     "HG00673#1#JAHBBZ020000013.1:19844401-20981126": {
+      "locus_bp": 1132776,
+      "grch38_span": [
+       45399991,
+       46599491
+      ],
+      "steps": 53248
+     },
+     "HG00673#2#JAHBBY020000007.1:20900169-22032887": {
+      "locus_bp": 1128685,
+      "grch38_span": [
+       45399991,
+       46599491
+      ],
+      "steps": 52434
+     },
+     "HG00733#1#CM099636.1:47327531-48468073": {
+      "locus_bp": 1136859,
+      "grch38_span": [
+       45399991,
+       46599491
+      ],
+      "steps": 53935
+     },
+     "HG00733#2#CM099649.1:47991026-49301610": {
+      "locus_bp": 1309244,
+      "grch38_span": [
+       45399991,
+       46599491
+      ],
+      "steps": 60862
+     }
+    },
+    "haplotypes": [
+     "HG002#1",
+     "HG002#2",
+     "HG00673#1",
+     "HG00673#2",
+     "HG00733#1",
+     "HG00733#2"
+    ],
+    "gfa": {
+     "segments": 47103,
+     "links": 60396
+    },
+    "grch38_identity_to_fasta": 1.0,
+    "locus": "r17",
+    "source": "https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.chr17.gfa.zst"
+   },
+   "pathwalk": {
+    "all": {
+     "total": {
+      "tp_base": 2417,
+      "fn": 911,
+      "tp_comp": 2453,
+      "fp": 349,
+      "precision": 0.8754,
+      "recall": 0.7263,
+      "f1": 0.7939
+     },
+     "sd": {
+      "tp_base": 1058,
+      "fn": 878,
+      "tp_comp": 1071,
+      "fp": 98,
+      "precision": 0.9162,
+      "recall": 0.5465,
+      "f1": 0.6846
+     },
+     "other": {
+      "tp_base": 1359,
+      "fn": 33,
+      "tp_comp": 1382,
+      "fp": 251,
+      "precision": 0.8463,
+      "recall": 0.9763,
+      "f1": 0.9067
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 9,
+      "fn": 0,
+      "tp_comp": 9,
+      "fp": 5,
+      "precision": 0.6429,
+      "recall": 1.0,
+      "f1": 0.7826
+     },
+     "sd": {
+      "tp_base": 5,
+      "fn": 0,
+      "tp_comp": 5,
+      "fp": 3,
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1": 0.7692
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 2,
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1": 0.8
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 503,
+       "fn": 318,
+       "tp_comp": 511,
+       "fp": 81,
+       "f1": 0.7167
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 2,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 576,
+       "fn": 318,
+       "tp_comp": 581,
+       "fp": 82,
+       "f1": 0.7426
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.8
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 476,
+       "fn": 245,
+       "tp_comp": 485,
+       "fp": 56,
+       "f1": 0.7604
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.8
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 862,
+       "fn": 30,
+       "tp_comp": 876,
+       "fp": 130,
+       "f1": 0.9161
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 0,
+       "tp_comp": 3,
+       "fp": 1,
+       "f1": 0.8571
+      }
+     }
+    }
+   },
+   "pathwalk_refill": {
+    "all": {
+     "total": {
+      "tp_base": 3246,
+      "fn": 82,
+      "tp_comp": 3274,
+      "fp": 382,
+      "precision": 0.8955,
+      "recall": 0.9754,
+      "f1": 0.9337
+     },
+     "sd": {
+      "tp_base": 1887,
+      "fn": 49,
+      "tp_comp": 1892,
+      "fp": 131,
+      "precision": 0.9352,
+      "recall": 0.9747,
+      "f1": 0.9546
+     },
+     "other": {
+      "tp_base": 1359,
+      "fn": 33,
+      "tp_comp": 1382,
+      "fp": 251,
+      "precision": 0.8463,
+      "recall": 0.9763,
+      "f1": 0.9067
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 9,
+      "fn": 0,
+      "tp_comp": 9,
+      "fp": 5,
+      "precision": 0.6429,
+      "recall": 1.0,
+      "f1": 0.7826
+     },
+     "sd": {
+      "tp_base": 5,
+      "fn": 0,
+      "tp_comp": 5,
+      "fp": 3,
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1": 0.7692
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 2,
+      "precision": 0.6667,
+      "recall": 1.0,
+      "f1": 0.8
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 802,
+       "fn": 19,
+       "tp_comp": 808,
+       "fp": 92,
+       "f1": 0.9356
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 2,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 875,
+       "fn": 19,
+       "tp_comp": 876,
+       "fp": 93,
+       "f1": 0.9399
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.8
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 707,
+       "fn": 14,
+       "tp_comp": 714,
+       "fp": 67,
+       "f1": 0.9462
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.8
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 862,
+       "fn": 30,
+       "tp_comp": 876,
+       "fp": 130,
+       "f1": 0.9161
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 0,
+       "tp_comp": 3,
+       "fp": 1,
+       "f1": 0.8571
+      }
+     }
+    }
+   },
+   "released_vcf_a10k_rescored": {
+    "all": {
+     "total": {
+      "tp_base": 2559,
+      "fn": 769,
+      "tp_comp": 2560,
+      "fp": 365,
+      "precision": 0.8752,
+      "recall": 0.7689,
+      "f1": 0.8186
+     },
+     "sd": {
+      "tp_base": 1233,
+      "fn": 703,
+      "tp_comp": 1230,
+      "fp": 305,
+      "precision": 0.8013,
+      "recall": 0.6369,
+      "f1": 0.7097
+     },
+     "other": {
+      "tp_base": 1326,
+      "fn": 66,
+      "tp_comp": 1330,
+      "fp": 60,
+      "precision": 0.9568,
+      "recall": 0.9526,
+      "f1": 0.9547
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 5,
+      "fn": 4,
+      "tp_comp": 5,
+      "fp": 1,
+      "precision": 0.8333,
+      "recall": 0.5556,
+      "f1": 0.6667
+     },
+     "sd": {
+      "tp_base": 1,
+      "fn": 4,
+      "tp_comp": 1,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.3333
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 1,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 672,
+       "fn": 149,
+       "tp_comp": 668,
+       "fp": 115,
+       "f1": 0.8355
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 1,
+       "f1": 0.5
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 686,
+       "fn": 208,
+       "tp_comp": 685,
+       "fp": 104,
+       "f1": 0.8147
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 499,
+       "fn": 222,
+       "tp_comp": 500,
+       "fp": 91,
+       "f1": 0.7614
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 702,
+       "fn": 190,
+       "tp_comp": 707,
+       "fp": 55,
+       "f1": 0.8516
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   },
+   "genes": {
+    "pathwalk": {
+     "LINC02210-CRHR1": {
+      "region": [
+       "chr17",
+       45620343,
+       45835826
+      ],
+      "tp_base": 593,
+      "fn": 11,
+      "sd_share": 0.035
+     },
+     "SPPL2C": {
+      "region": [
+       "chr17",
+       45844880,
+       45847067
+      ],
+      "tp_base": 12,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "STH": {
+      "region": [
+       "chr17",
+       45999249,
+       45999694
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "KANSL1": {
+      "region": [
+       "chr17",
+       46029915,
+       46225389
+      ],
+      "tp_base": 406,
+      "fn": 14,
+      "sd_share": 0.172
+     },
+     "PLEKHM1": {
+      "region": [
+       "chr17",
+       45435899,
+       45490758
+      ],
+      "tp_base": 152,
+      "fn": 11,
+      "sd_share": 1.0
+     },
+     "ARHGAP27": {
+      "region": [
+       "chr17",
+       45393901,
+       45434421
+      ],
+      "tp_base": 114,
+      "fn": 1,
+      "sd_share": 0.521
+     },
+     "MAPT": {
+      "region": [
+       "chr17",
+       45894526,
+       46028334
+      ],
+      "tp_base": 279,
+      "fn": 11,
+      "sd_share": 0.0
+     },
+     "LRRC37A": {
+      "region": [
+       "chr17",
+       46292732,
+       46338077
+      ],
+      "tp_base": 75,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "LRRC37A2": {
+      "region": [
+       "chr17",
+       46511507,
+       46556910
+      ],
+      "tp_base": 28,
+      "fn": 436,
+      "sd_share": 1.0
+     },
+     "ARL17A": {
+      "region": [
+       "chr17",
+       46499779,
+       46579695
+      ],
+      "tp_base": 66,
+      "fn": 649,
+      "sd_share": 1.0
+     },
+     "CRHR1": {
+      "region": [
+       "chr17",
+       45784276,
+       45835828
+      ],
+      "tp_base": 134,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "ARL17B": {
+      "region": [
+       "chr17",
+       46274783,
+       46361766
+      ],
+      "tp_base": 147,
+      "fn": 4,
+      "sd_share": 1.0
+     },
+     "NSF": {
+      "region": [
+       "chr17",
+       46590668,
+       46757679
+      ],
+      "tp_base": 9,
+      "fn": 12,
+      "sd_share": 0.697
+     }
+    },
+    "pathwalk_refill": {
+     "LINC02210-CRHR1": {
+      "region": [
+       "chr17",
+       45620343,
+       45835826
+      ],
+      "tp_base": 593,
+      "fn": 11,
+      "sd_share": 0.035
+     },
+     "SPPL2C": {
+      "region": [
+       "chr17",
+       45844880,
+       45847067
+      ],
+      "tp_base": 12,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "STH": {
+      "region": [
+       "chr17",
+       45999249,
+       45999694
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "KANSL1": {
+      "region": [
+       "chr17",
+       46029915,
+       46225389
+      ],
+      "tp_base": 406,
+      "fn": 14,
+      "sd_share": 0.172
+     },
+     "PLEKHM1": {
+      "region": [
+       "chr17",
+       45435899,
+       45490758
+      ],
+      "tp_base": 152,
+      "fn": 11,
+      "sd_share": 1.0
+     },
+     "ARHGAP27": {
+      "region": [
+       "chr17",
+       45393901,
+       45434421
+      ],
+      "tp_base": 114,
+      "fn": 1,
+      "sd_share": 0.521
+     },
+     "MAPT": {
+      "region": [
+       "chr17",
+       45894526,
+       46028334
+      ],
+      "tp_base": 279,
+      "fn": 11,
+      "sd_share": 0.0
+     },
+     "LRRC37A": {
+      "region": [
+       "chr17",
+       46292732,
+       46338077
+      ],
+      "tp_base": 75,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "LRRC37A2": {
+      "region": [
+       "chr17",
+       46511507,
+       46556910
+      ],
+      "tp_base": 460,
+      "fn": 4,
+      "sd_share": 1.0
+     },
+     "ARL17A": {
+      "region": [
+       "chr17",
+       46499779,
+       46579695
+      ],
+      "tp_base": 709,
+      "fn": 6,
+      "sd_share": 1.0
+     },
+     "CRHR1": {
+      "region": [
+       "chr17",
+       45784276,
+       45835828
+      ],
+      "tp_base": 134,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "ARL17B": {
+      "region": [
+       "chr17",
+       46274783,
+       46361766
+      ],
+      "tp_base": 147,
+      "fn": 4,
+      "sd_share": 1.0
+     },
+     "NSF": {
+      "region": [
+       "chr17",
+       46590668,
+       46757679
+      ],
+      "tp_base": 21,
+      "fn": 0,
+      "sd_share": 0.697
+     }
+    },
+    "released_a10k": {
+     "LINC02210-CRHR1": {
+      "region": [
+       "chr17",
+       45620343,
+       45835826
+      ],
+      "tp_base": 592,
+      "fn": 12,
+      "sd_share": 0.035
+     },
+     "SPPL2C": {
+      "region": [
+       "chr17",
+       45844880,
+       45847067
+      ],
+      "tp_base": 12,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "STH": {
+      "region": [
+       "chr17",
+       45999249,
+       45999694
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "KANSL1": {
+      "region": [
+       "chr17",
+       46029915,
+       46225389
+      ],
+      "tp_base": 400,
+      "fn": 20,
+      "sd_share": 0.172
+     },
+     "PLEKHM1": {
+      "region": [
+       "chr17",
+       45435899,
+       45490758
+      ],
+      "tp_base": 0,
+      "fn": 163,
+      "sd_share": 1.0
+     },
+     "ARHGAP27": {
+      "region": [
+       "chr17",
+       45393901,
+       45434421
+      ],
+      "tp_base": 0,
+      "fn": 115,
+      "sd_share": 0.521
+     },
+     "MAPT": {
+      "region": [
+       "chr17",
+       45894526,
+       46028334
+      ],
+      "tp_base": 276,
+      "fn": 14,
+      "sd_share": 0.0
+     },
+     "LRRC37A": {
+      "region": [
+       "chr17",
+       46292732,
+       46338077
+      ],
+      "tp_base": 76,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "LRRC37A2": {
+      "region": [
+       "chr17",
+       46511507,
+       46556910
+      ],
+      "tp_base": 277,
+      "fn": 187,
+      "sd_share": 1.0
+     },
+     "ARL17A": {
+      "region": [
+       "chr17",
+       46499779,
+       46579695
+      ],
+      "tp_base": 480,
+      "fn": 235,
+      "sd_share": 1.0
+     },
+     "CRHR1": {
+      "region": [
+       "chr17",
+       45784276,
+       45835828
+      ],
+      "tp_base": 132,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "ARL17B": {
+      "region": [
+       "chr17",
+       46274783,
+       46361766
+      ],
+      "tp_base": 137,
+      "fn": 14,
+      "sd_share": 1.0
+     },
+     "NSF": {
+      "region": [
+       "chr17",
+       46590668,
+       46757679
+      ],
+      "tp_base": 21,
+      "fn": 0,
+      "sd_share": 0.697
+     }
+    }
+   },
+   "released_vcf_released": {
+    "all": {
+     "total": {
+      "tp_base": 3058,
+      "fn": 270,
+      "tp_comp": 3092,
+      "fp": 601,
+      "precision": 0.8373,
+      "recall": 0.9189,
+      "f1": 0.8762
+     },
+     "sd": {
+      "tp_base": 1693,
+      "fn": 243,
+      "tp_comp": 1709,
+      "fp": 496,
+      "precision": 0.7751,
+      "recall": 0.8745,
+      "f1": 0.8218
+     },
+     "other": {
+      "tp_base": 1365,
+      "fn": 27,
+      "tp_comp": 1383,
+      "fp": 105,
+      "precision": 0.9294,
+      "recall": 0.9806,
+      "f1": 0.9543
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 8,
+      "fn": 1,
+      "tp_comp": 8,
+      "fp": 1,
+      "precision": 0.8889,
+      "recall": 0.8889,
+      "f1": 0.8889
+     },
+     "sd": {
+      "tp_base": 4,
+      "fn": 1,
+      "tp_comp": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.8889
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 1,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 760,
+       "fn": 61,
+       "tp_comp": 759,
+       "fp": 175,
+       "f1": 0.8655
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.8
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 829,
+       "fn": 65,
+       "tp_comp": 831,
+       "fp": 151,
+       "f1": 0.8849
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 1.0
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 655,
+       "fn": 66,
+       "tp_comp": 664,
+       "fp": 136,
+       "f1": 0.8675
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 0,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 1.0
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 814,
+       "fn": 78,
+       "tp_comp": 838,
+       "fp": 139,
+       "f1": 0.8843
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   },
+   "released_vcf_a10k": {
+    "all": {
+     "total": {
+      "tp_base": 2559,
+      "fn": 769,
+      "tp_comp": 2560,
+      "fp": 365,
+      "precision": 0.8752,
+      "recall": 0.7689,
+      "f1": 0.8186
+     },
+     "sd": {
+      "tp_base": 1233,
+      "fn": 703,
+      "tp_comp": 1230,
+      "fp": 305,
+      "precision": 0.8013,
+      "recall": 0.6369,
+      "f1": 0.7097
+     },
+     "other": {
+      "tp_base": 1326,
+      "fn": 66,
+      "tp_comp": 1330,
+      "fp": 60,
+      "precision": 0.9568,
+      "recall": 0.9526,
+      "f1": 0.9547
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 5,
+      "fn": 4,
+      "tp_comp": 5,
+      "fp": 1,
+      "precision": 0.8333,
+      "recall": 0.5556,
+      "f1": 0.6667
+     },
+     "sd": {
+      "tp_base": 1,
+      "fn": 4,
+      "tp_comp": 1,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.3333
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 1,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 672,
+       "fn": 149,
+       "tp_comp": 668,
+       "fp": 115,
+       "f1": 0.8355
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 1,
+       "f1": 0.5
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 686,
+       "fn": 208,
+       "tp_comp": 685,
+       "fp": 104,
+       "f1": 0.8147
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 499,
+       "fn": 222,
+       "tp_comp": 500,
+       "fp": 91,
+       "f1": 0.7614
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 702,
+       "fn": 190,
+       "tp_comp": 707,
+       "fp": 55,
+       "f1": 0.8516
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   },
+   "released_vcf_a100k": {
+    "all": {
+     "total": {
+      "tp_base": 2561,
+      "fn": 767,
+      "tp_comp": 2562,
+      "fp": 359,
+      "precision": 0.8771,
+      "recall": 0.7695,
+      "f1": 0.8198
+     },
+     "sd": {
+      "tp_base": 1235,
+      "fn": 701,
+      "tp_comp": 1232,
+      "fp": 299,
+      "precision": 0.8047,
+      "recall": 0.6379,
+      "f1": 0.7117
+     },
+     "other": {
+      "tp_base": 1326,
+      "fn": 66,
+      "tp_comp": 1330,
+      "fp": 60,
+      "precision": 0.9568,
+      "recall": 0.9526,
+      "f1": 0.9547
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 5,
+      "fn": 4,
+      "tp_comp": 5,
+      "fp": 1,
+      "precision": 0.8333,
+      "recall": 0.5556,
+      "f1": 0.6667
+     },
+     "sd": {
+      "tp_base": 1,
+      "fn": 4,
+      "tp_comp": 1,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.3333
+     },
+     "other": {
+      "tp_base": 4,
+      "fn": 0,
+      "tp_comp": 4,
+      "fp": 1,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 672,
+       "fn": 149,
+       "tp_comp": 668,
+       "fp": 115,
+       "f1": 0.8355
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 1,
+       "f1": 0.5
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 686,
+       "fn": 208,
+       "tp_comp": 685,
+       "fp": 104,
+       "f1": 0.8147
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 500,
+       "fn": 221,
+       "tp_comp": 501,
+       "fp": 89,
+       "f1": 0.7635
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 1,
+       "tp_comp": 1,
+       "fp": 0,
+       "f1": 0.6667
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 703,
+       "fn": 189,
+       "tp_comp": 708,
+       "fp": 51,
+       "f1": 0.8544
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 2,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   }
+  },
+  "r22": {
+   "region": [
+    "chr22",
+    18600000,
+    21500000
+   ],
+   "extract": {
+    "region": [
+     "chr22",
+     18600000,
+     21500000
+    ],
+    "grch38_offset": 18599890,
+    "grch38_bp": 2900111,
+    "stretches": {
+     "HG002#1#chr22:16780454-20098376": {
+      "locus_bp": 3284648,
+      "grch38_span": [
+       18638016,
+       21497697
+      ],
+      "steps": 298227
+     },
+     "HG002#2#chr22:20685320-24190121": {
+      "locus_bp": 3421638,
+      "grch38_span": [
+       18599890,
+       21497697
+      ],
+      "steps": 315754
+     },
+     "HG00673#1#JAHBBZ020000010.1:13613182-16712906": {
+      "locus_bp": 3023793,
+      "grch38_span": [
+       18599890,
+       21497697
+      ],
+      "steps": 240168
+     },
+     "HG00673#2#JAHBBY020000013.1:14880728-17804559": {
+      "locus_bp": 2902761,
+      "grch38_span": [
+       18638005,
+       21497697
+      ],
+      "steps": 214882
+     },
+     "HG00733#1#JAHEPQ020000017.1:12147750-15071285": {
+      "locus_bp": 2903316,
+      "grch38_span": [
+       18638877,
+       21497697
+      ],
+      "steps": 214520
+     },
+     "HG00733#2#JAHEPP020000051.1:12780447-15909483": {
+      "locus_bp": 3098529,
+      "grch38_span": [
+       18638877,
+       21497697
+      ],
+      "steps": 260694
+     }
+    },
+    "haplotypes": [
+     "HG002#1",
+     "HG002#2",
+     "HG00673#1",
+     "HG00673#2",
+     "HG00733#1",
+     "HG00733#2"
+    ],
+    "gfa": {
+     "segments": 122232,
+     "links": 146013
+    },
+    "grch38_identity_to_fasta": 1.0,
+    "locus": "r22",
+    "source": "https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.chr22.gfa.zst"
+   },
+   "pathwalk": {
+    "all": {
+     "total": {
+      "tp_base": 19467,
+      "fn": 596,
+      "tp_comp": 19886,
+      "fp": 974,
+      "precision": 0.9533,
+      "recall": 0.9703,
+      "f1": 0.9617
+     },
+     "sd": {
+      "tp_base": 6003,
+      "fn": 385,
+      "tp_comp": 6246,
+      "fp": 436,
+      "precision": 0.9348,
+      "recall": 0.9397,
+      "f1": 0.9372
+     },
+     "other": {
+      "tp_base": 13464,
+      "fn": 211,
+      "tp_comp": 13640,
+      "fp": 538,
+      "precision": 0.9621,
+      "recall": 0.9846,
+      "f1": 0.9732
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 112,
+      "fn": 47,
+      "tp_comp": 114,
+      "fp": 32,
+      "precision": 0.7808,
+      "recall": 0.7044,
+      "f1": 0.7406
+     },
+     "sd": {
+      "tp_base": 42,
+      "fn": 34,
+      "tp_comp": 44,
+      "fp": 27,
+      "precision": 0.6197,
+      "recall": 0.5526,
+      "f1": 0.5843
+     },
+     "other": {
+      "tp_base": 70,
+      "fn": 13,
+      "tp_comp": 70,
+      "fp": 5,
+      "precision": 0.9333,
+      "recall": 0.8434,
+      "f1": 0.8861
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 3687,
+       "fn": 183,
+       "tp_comp": 3820,
+       "fp": 351,
+       "f1": 0.9339
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 9,
+       "tp_comp": 19,
+       "fp": 10,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 4290,
+       "fn": 46,
+       "tp_comp": 4333,
+       "fp": 149,
+       "f1": 0.9779
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 6,
+       "tp_comp": 22,
+       "fp": 6,
+       "f1": 0.7857
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 3177,
+       "fn": 134,
+       "tp_comp": 3239,
+       "fp": 156,
+       "f1": 0.9568
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 4,
+       "tp_comp": 20,
+       "fp": 3,
+       "f1": 0.8511
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3568,
+       "fn": 172,
+       "tp_comp": 3665,
+       "fp": 157,
+       "f1": 0.9565
+      },
+      "sv": {
+       "tp_base": 14,
+       "fn": 9,
+       "tp_comp": 16,
+       "fp": 3,
+       "f1": 0.7066
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2745,
+       "fn": 34,
+       "tp_comp": 2798,
+       "fp": 95,
+       "f1": 0.9774
+      },
+      "sv": {
+       "tp_base": 18,
+       "fn": 9,
+       "tp_comp": 18,
+       "fp": 3,
+       "f1": 0.75
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 2000,
+       "fn": 27,
+       "tp_comp": 2031,
+       "fp": 66,
+       "f1": 0.9775
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 10,
+       "tp_comp": 19,
+       "fp": 7,
+       "f1": 0.6909
+      }
+     }
+    }
+   },
+   "pathwalk_refill": {
+    "all": {
+     "total": {
+      "tp_base": 19467,
+      "fn": 596,
+      "tp_comp": 19886,
+      "fp": 974,
+      "precision": 0.9533,
+      "recall": 0.9703,
+      "f1": 0.9617
+     },
+     "sd": {
+      "tp_base": 6003,
+      "fn": 385,
+      "tp_comp": 6246,
+      "fp": 436,
+      "precision": 0.9348,
+      "recall": 0.9397,
+      "f1": 0.9372
+     },
+     "other": {
+      "tp_base": 13464,
+      "fn": 211,
+      "tp_comp": 13640,
+      "fp": 538,
+      "precision": 0.9621,
+      "recall": 0.9846,
+      "f1": 0.9732
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 112,
+      "fn": 47,
+      "tp_comp": 114,
+      "fp": 32,
+      "precision": 0.7808,
+      "recall": 0.7044,
+      "f1": 0.7406
+     },
+     "sd": {
+      "tp_base": 42,
+      "fn": 34,
+      "tp_comp": 44,
+      "fp": 27,
+      "precision": 0.6197,
+      "recall": 0.5526,
+      "f1": 0.5843
+     },
+     "other": {
+      "tp_base": 70,
+      "fn": 13,
+      "tp_comp": 70,
+      "fp": 5,
+      "precision": 0.9333,
+      "recall": 0.8434,
+      "f1": 0.8861
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 3687,
+       "fn": 183,
+       "tp_comp": 3820,
+       "fp": 351,
+       "f1": 0.9339
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 9,
+       "tp_comp": 19,
+       "fp": 10,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 4290,
+       "fn": 46,
+       "tp_comp": 4333,
+       "fp": 149,
+       "f1": 0.9779
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 6,
+       "tp_comp": 22,
+       "fp": 6,
+       "f1": 0.7857
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 3177,
+       "fn": 134,
+       "tp_comp": 3239,
+       "fp": 156,
+       "f1": 0.9568
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 4,
+       "tp_comp": 20,
+       "fp": 3,
+       "f1": 0.8511
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3568,
+       "fn": 172,
+       "tp_comp": 3665,
+       "fp": 157,
+       "f1": 0.9565
+      },
+      "sv": {
+       "tp_base": 14,
+       "fn": 9,
+       "tp_comp": 16,
+       "fp": 3,
+       "f1": 0.7066
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2745,
+       "fn": 34,
+       "tp_comp": 2798,
+       "fp": 95,
+       "f1": 0.9774
+      },
+      "sv": {
+       "tp_base": 18,
+       "fn": 9,
+       "tp_comp": 18,
+       "fp": 3,
+       "f1": 0.75
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 2000,
+       "fn": 27,
+       "tp_comp": 2031,
+       "fp": 66,
+       "f1": 0.9775
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 10,
+       "tp_comp": 19,
+       "fp": 7,
+       "f1": 0.6909
+      }
+     }
+    }
+   },
+   "released_vcf_a10k_rescored": {
+    "all": {
+     "total": {
+      "tp_base": 16542,
+      "fn": 3521,
+      "tp_comp": 16294,
+      "fp": 771,
+      "precision": 0.9548,
+      "recall": 0.8245,
+      "f1": 0.8849
+     },
+     "sd": {
+      "tp_base": 3227,
+      "fn": 3161,
+      "tp_comp": 3007,
+      "fp": 337,
+      "precision": 0.8992,
+      "recall": 0.5052,
+      "f1": 0.6469
+     },
+     "other": {
+      "tp_base": 13315,
+      "fn": 360,
+      "tp_comp": 13287,
+      "fp": 434,
+      "precision": 0.9684,
+      "recall": 0.9737,
+      "f1": 0.971
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 109,
+      "fn": 50,
+      "tp_comp": 111,
+      "fp": 8,
+      "precision": 0.9328,
+      "recall": 0.6855,
+      "f1": 0.7903
+     },
+     "sd": {
+      "tp_base": 28,
+      "fn": 48,
+      "tp_comp": 30,
+      "fp": 4,
+      "precision": 0.8824,
+      "recall": 0.3684,
+      "f1": 0.5198
+     },
+     "other": {
+      "tp_base": 81,
+      "fn": 2,
+      "tp_comp": 81,
+      "fp": 4,
+      "precision": 0.9529,
+      "recall": 0.9759,
+      "f1": 0.9643
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 2921,
+       "fn": 949,
+       "tp_comp": 2890,
+       "fp": 273,
+       "f1": 0.8267
+      },
+      "sv": {
+       "tp_base": 15,
+       "fn": 13,
+       "tp_comp": 15,
+       "fp": 2,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 3462,
+       "fn": 874,
+       "tp_comp": 3386,
+       "fp": 121,
+       "f1": 0.8741
+      },
+      "sv": {
+       "tp_base": 17,
+       "fn": 11,
+       "tp_comp": 17,
+       "fp": 1,
+       "f1": 0.7391
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 2359,
+       "fn": 952,
+       "tp_comp": 2278,
+       "fp": 109,
+       "f1": 0.8159
+      },
+      "sv": {
+       "tp_base": 15,
+       "fn": 9,
+       "tp_comp": 15,
+       "fp": 2,
+       "f1": 0.7317
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3138,
+       "fn": 602,
+       "tp_comp": 3088,
+       "fp": 123,
+       "f1": 0.8962
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 3,
+       "tp_comp": 20,
+       "fp": 1,
+       "f1": 0.9091
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2699,
+       "fn": 80,
+       "tp_comp": 2686,
+       "fp": 79,
+       "f1": 0.9713
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 7,
+       "tp_comp": 21,
+       "fp": 1,
+       "f1": 0.8342
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 1963,
+       "fn": 64,
+       "tp_comp": 1966,
+       "fp": 66,
+       "f1": 0.968
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 7,
+       "tp_comp": 23,
+       "fp": 1,
+       "f1": 0.8469
+      }
+     }
+    }
+   },
+   "genes": {
+    "pathwalk": {
+     "MED15": {
+      "region": [
+       "chr22",
+       20495912,
+       20587632
+      ],
+      "tp_base": 513,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "DGCR6": {
+      "region": [
+       "chr22",
+       18906027,
+       18914238
+      ],
+      "tp_base": 62,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "gene_id": {
+      "region": [
+       "chr22",
+       21008246,
+       21032572
+      ],
+      "tp_base": 241,
+      "fn": 2,
+      "sd_share": 0.328
+     },
+     "COMT": {
+      "region": [
+       "chr22",
+       19941370,
+       19969975
+      ],
+      "tp_base": 286,
+      "fn": 7,
+      "sd_share": 0.0
+     },
+     "ARVCF": {
+      "region": [
+       "chr22",
+       19969895,
+       20016823
+      ],
+      "tp_base": 431,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TANGO2": {
+      "region": [
+       "chr22",
+       20017013,
+       20067164
+      ],
+      "tp_base": 384,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "ZDHHC8": {
+      "region": [
+       "chr22",
+       20129455,
+       20148007
+      ],
+      "tp_base": 117,
+      "fn": 0,
+      "sd_share": 0.376
+     },
+     "CCDC188": {
+      "region": [
+       "chr22",
+       20148415,
+       20151055
+      ],
+      "tp_base": 26,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "HIRA": {
+      "region": [
+       "chr22",
+       19330697,
+       19447450
+      ],
+      "tp_base": 537,
+      "fn": 10,
+      "sd_share": 0.0
+     },
+     "UFD1": {
+      "region": [
+       "chr22",
+       19449910,
+       19479202
+      ],
+      "tp_base": 132,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CDC45": {
+      "region": [
+       "chr22",
+       19479456,
+       19520612
+      ],
+      "tp_base": 182,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "SEPTIN5": {
+      "region": [
+       "chr22",
+       19714502,
+       19724224
+      ],
+      "tp_base": 4,
+      "fn": 1,
+      "sd_share": 0.0
+     },
+     "GP1BB": {
+      "region": [
+       "chr22",
+       19723538,
+       19724771
+      ],
+      "tp_base": 2,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GNB1L": {
+      "region": [
+       "chr22",
+       19783222,
+       19854939
+      ],
+      "tp_base": 263,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTN4R": {
+      "region": [
+       "chr22",
+       20241414,
+       20283246
+      ],
+      "tp_base": 284,
+      "fn": 0,
+      "sd_share": 0.507
+     },
+     "DGCR6L": {
+      "region": [
+       "chr22",
+       20314237,
+       20320080
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "TXNRD2": {
+      "region": [
+       "chr22",
+       19875516,
+       19941820
+      ],
+      "tp_base": 492,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "C22orf39": {
+      "region": [
+       "chr22",
+       19351367,
+       19447711
+      ],
+      "tp_base": 391,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "ZNF74": {
+      "region": [
+       "chr22",
+       20394114,
+       20408461
+      ],
+      "tp_base": 159,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "KLHL22": {
+      "region": [
+       "chr22",
+       20441518,
+       20495844
+      ],
+      "tp_base": 283,
+      "fn": 6,
+      "sd_share": 0.058
+     },
+     "ESS2": {
+      "region": [
+       "chr22",
+       19130278,
+       19144684
+      ],
+      "tp_base": 39,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TSSK2": {
+      "region": [
+       "chr22",
+       19131307,
+       19132622
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GSC2": {
+      "region": [
+       "chr22",
+       19146992,
+       19150292
+      ],
+      "tp_base": 10,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SLC25A1": {
+      "region": [
+       "chr22",
+       19175580,
+       19178739
+      ],
+      "tp_base": 18,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "MRPL40": {
+      "region": [
+       "chr22",
+       19432544,
+       19436075
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "PRODH": {
+      "region": [
+       "chr22",
+       18912776,
+       18936553
+      ],
+      "tp_base": 266,
+      "fn": 2,
+      "sd_share": 1.0
+     },
+     "SERPIND1": {
+      "region": [
+       "chr22",
+       20774112,
+       20787720
+      ],
+      "tp_base": 50,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SNAP29": {
+      "region": [
+       "chr22",
+       20859006,
+       20891214
+      ],
+      "tp_base": 177,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "CRKL": {
+      "region": [
+       "chr22",
+       20917406,
+       20953747
+      ],
+      "tp_base": 426,
+      "fn": 12,
+      "sd_share": 0.0
+     },
+     "THAP7": {
+      "region": [
+       "chr22",
+       20999103,
+       21002196
+      ],
+      "tp_base": 13,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "AIFM3": {
+      "region": [
+       "chr22",
+       20965107,
+       20981360
+      ],
+      "tp_base": 279,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "TMEM191C": {
+      "region": [
+       "chr22",
+       21466422,
+       21471269
+      ],
+      "tp_base": 17,
+      "fn": 44,
+      "sd_share": 1.0
+     },
+     "CLDN5": {
+      "region": [
+       "chr22",
+       19523023,
+       19527545
+      ],
+      "tp_base": 17,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SCARF2": {
+      "region": [
+       "chr22",
+       20424583,
+       20437826
+      ],
+      "tp_base": 85,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "P2RX6": {
+      "region": [
+       "chr22",
+       21009807,
+       21028013
+      ],
+      "tp_base": 184,
+      "fn": 2,
+      "sd_share": 0.439
+     },
+     "LRRC74B": {
+      "region": [
+       "chr22",
+       21045945,
+       21064168
+      ],
+      "tp_base": 152,
+      "fn": 1,
+      "sd_share": 0.543
+     },
+     "PI4KA": {
+      "region": [
+       "chr22",
+       20707690,
+       20859417
+      ],
+      "tp_base": 714,
+      "fn": 6,
+      "sd_share": 0.125
+     },
+     "HIC2": {
+      "region": [
+       "chr22",
+       21417370,
+       21451463
+      ],
+      "tp_base": 34,
+      "fn": 24,
+      "sd_share": 0.754
+     },
+     "FAM246C": {
+      "region": [
+       "chr22",
+       19029523,
+       19031242
+      ],
+      "tp_base": 10,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "RIMBP3B": {
+      "region": [
+       "chr22",
+       21383750,
+       21389478
+      ],
+      "tp_base": 15,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "FAM246A": {
+      "region": [
+       "chr22",
+       21360600,
+       21361299
+      ],
+      "tp_base": 4,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "TBX1": {
+      "region": [
+       "chr22",
+       19756702,
+       19783593
+      ],
+      "tp_base": 197,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "LZTR1": {
+      "region": [
+       "chr22",
+       20982268,
+       20999032
+      ],
+      "tp_base": 143,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "TRMT2A": {
+      "region": [
+       "chr22",
+       20111874,
+       20117392
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RIMBP3": {
+      "region": [
+       "chr22",
+       18605814,
+       18611919
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "FAM246B": {
+      "region": [
+       "chr22",
+       18633983,
+       18634682
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "SLC7A4": {
+      "region": [
+       "chr22",
+       21028717,
+       21032840
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CLTCL1": {
+      "region": [
+       "chr22",
+       19179472,
+       19291719
+      ],
+      "tp_base": 765,
+      "fn": 14,
+      "sd_share": 0.0
+     },
+     "DGCR8": {
+      "region": [
+       "chr22",
+       20080220,
+       20111877
+      ],
+      "tp_base": 104,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTL10": {
+      "region": [
+       "chr22",
+       19846137,
+       19854896
+      ],
+      "tp_base": 34,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RANBP1": {
+      "region": [
+       "chr22",
+       20115937,
+       20127355
+      ],
+      "tp_base": 53,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "TUBA3FP": {
+      "region": [
+       "chr22",
+       21008192,
+       21014292
+      ],
+      "tp_base": 94,
+      "fn": 0,
+      "sd_share": 0.644
+     },
+     "DGCR2": {
+      "region": [
+       "chr22",
+       19036281,
+       19122454
+      ],
+      "tp_base": 450,
+      "fn": 6,
+      "sd_share": 0.0
+     }
+    },
+    "pathwalk_refill": {
+     "MED15": {
+      "region": [
+       "chr22",
+       20495912,
+       20587632
+      ],
+      "tp_base": 513,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "DGCR6": {
+      "region": [
+       "chr22",
+       18906027,
+       18914238
+      ],
+      "tp_base": 62,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "gene_id": {
+      "region": [
+       "chr22",
+       21008246,
+       21032572
+      ],
+      "tp_base": 241,
+      "fn": 2,
+      "sd_share": 0.328
+     },
+     "COMT": {
+      "region": [
+       "chr22",
+       19941370,
+       19969975
+      ],
+      "tp_base": 286,
+      "fn": 7,
+      "sd_share": 0.0
+     },
+     "ARVCF": {
+      "region": [
+       "chr22",
+       19969895,
+       20016823
+      ],
+      "tp_base": 431,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TANGO2": {
+      "region": [
+       "chr22",
+       20017013,
+       20067164
+      ],
+      "tp_base": 384,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "ZDHHC8": {
+      "region": [
+       "chr22",
+       20129455,
+       20148007
+      ],
+      "tp_base": 117,
+      "fn": 0,
+      "sd_share": 0.376
+     },
+     "CCDC188": {
+      "region": [
+       "chr22",
+       20148415,
+       20151055
+      ],
+      "tp_base": 26,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "HIRA": {
+      "region": [
+       "chr22",
+       19330697,
+       19447450
+      ],
+      "tp_base": 537,
+      "fn": 10,
+      "sd_share": 0.0
+     },
+     "UFD1": {
+      "region": [
+       "chr22",
+       19449910,
+       19479202
+      ],
+      "tp_base": 132,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CDC45": {
+      "region": [
+       "chr22",
+       19479456,
+       19520612
+      ],
+      "tp_base": 182,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "SEPTIN5": {
+      "region": [
+       "chr22",
+       19714502,
+       19724224
+      ],
+      "tp_base": 4,
+      "fn": 1,
+      "sd_share": 0.0
+     },
+     "GP1BB": {
+      "region": [
+       "chr22",
+       19723538,
+       19724771
+      ],
+      "tp_base": 2,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GNB1L": {
+      "region": [
+       "chr22",
+       19783222,
+       19854939
+      ],
+      "tp_base": 263,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTN4R": {
+      "region": [
+       "chr22",
+       20241414,
+       20283246
+      ],
+      "tp_base": 284,
+      "fn": 0,
+      "sd_share": 0.507
+     },
+     "DGCR6L": {
+      "region": [
+       "chr22",
+       20314237,
+       20320080
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "TXNRD2": {
+      "region": [
+       "chr22",
+       19875516,
+       19941820
+      ],
+      "tp_base": 492,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "C22orf39": {
+      "region": [
+       "chr22",
+       19351367,
+       19447711
+      ],
+      "tp_base": 391,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "ZNF74": {
+      "region": [
+       "chr22",
+       20394114,
+       20408461
+      ],
+      "tp_base": 159,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "KLHL22": {
+      "region": [
+       "chr22",
+       20441518,
+       20495844
+      ],
+      "tp_base": 283,
+      "fn": 6,
+      "sd_share": 0.058
+     },
+     "ESS2": {
+      "region": [
+       "chr22",
+       19130278,
+       19144684
+      ],
+      "tp_base": 39,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TSSK2": {
+      "region": [
+       "chr22",
+       19131307,
+       19132622
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GSC2": {
+      "region": [
+       "chr22",
+       19146992,
+       19150292
+      ],
+      "tp_base": 10,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SLC25A1": {
+      "region": [
+       "chr22",
+       19175580,
+       19178739
+      ],
+      "tp_base": 18,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "MRPL40": {
+      "region": [
+       "chr22",
+       19432544,
+       19436075
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "PRODH": {
+      "region": [
+       "chr22",
+       18912776,
+       18936553
+      ],
+      "tp_base": 266,
+      "fn": 2,
+      "sd_share": 1.0
+     },
+     "SERPIND1": {
+      "region": [
+       "chr22",
+       20774112,
+       20787720
+      ],
+      "tp_base": 50,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SNAP29": {
+      "region": [
+       "chr22",
+       20859006,
+       20891214
+      ],
+      "tp_base": 177,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "CRKL": {
+      "region": [
+       "chr22",
+       20917406,
+       20953747
+      ],
+      "tp_base": 426,
+      "fn": 12,
+      "sd_share": 0.0
+     },
+     "THAP7": {
+      "region": [
+       "chr22",
+       20999103,
+       21002196
+      ],
+      "tp_base": 13,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "AIFM3": {
+      "region": [
+       "chr22",
+       20965107,
+       20981360
+      ],
+      "tp_base": 279,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "TMEM191C": {
+      "region": [
+       "chr22",
+       21466422,
+       21471269
+      ],
+      "tp_base": 17,
+      "fn": 44,
+      "sd_share": 1.0
+     },
+     "CLDN5": {
+      "region": [
+       "chr22",
+       19523023,
+       19527545
+      ],
+      "tp_base": 17,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SCARF2": {
+      "region": [
+       "chr22",
+       20424583,
+       20437826
+      ],
+      "tp_base": 85,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "P2RX6": {
+      "region": [
+       "chr22",
+       21009807,
+       21028013
+      ],
+      "tp_base": 184,
+      "fn": 2,
+      "sd_share": 0.439
+     },
+     "LRRC74B": {
+      "region": [
+       "chr22",
+       21045945,
+       21064168
+      ],
+      "tp_base": 152,
+      "fn": 1,
+      "sd_share": 0.543
+     },
+     "PI4KA": {
+      "region": [
+       "chr22",
+       20707690,
+       20859417
+      ],
+      "tp_base": 714,
+      "fn": 6,
+      "sd_share": 0.125
+     },
+     "HIC2": {
+      "region": [
+       "chr22",
+       21417370,
+       21451463
+      ],
+      "tp_base": 34,
+      "fn": 24,
+      "sd_share": 0.754
+     },
+     "FAM246C": {
+      "region": [
+       "chr22",
+       19029523,
+       19031242
+      ],
+      "tp_base": 10,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "RIMBP3B": {
+      "region": [
+       "chr22",
+       21383750,
+       21389478
+      ],
+      "tp_base": 15,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "FAM246A": {
+      "region": [
+       "chr22",
+       21360600,
+       21361299
+      ],
+      "tp_base": 4,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "TBX1": {
+      "region": [
+       "chr22",
+       19756702,
+       19783593
+      ],
+      "tp_base": 197,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "LZTR1": {
+      "region": [
+       "chr22",
+       20982268,
+       20999032
+      ],
+      "tp_base": 143,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "TRMT2A": {
+      "region": [
+       "chr22",
+       20111874,
+       20117392
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RIMBP3": {
+      "region": [
+       "chr22",
+       18605814,
+       18611919
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "FAM246B": {
+      "region": [
+       "chr22",
+       18633983,
+       18634682
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "SLC7A4": {
+      "region": [
+       "chr22",
+       21028717,
+       21032840
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CLTCL1": {
+      "region": [
+       "chr22",
+       19179472,
+       19291719
+      ],
+      "tp_base": 765,
+      "fn": 14,
+      "sd_share": 0.0
+     },
+     "DGCR8": {
+      "region": [
+       "chr22",
+       20080220,
+       20111877
+      ],
+      "tp_base": 104,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTL10": {
+      "region": [
+       "chr22",
+       19846137,
+       19854896
+      ],
+      "tp_base": 34,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RANBP1": {
+      "region": [
+       "chr22",
+       20115937,
+       20127355
+      ],
+      "tp_base": 53,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "TUBA3FP": {
+      "region": [
+       "chr22",
+       21008192,
+       21014292
+      ],
+      "tp_base": 94,
+      "fn": 0,
+      "sd_share": 0.644
+     },
+     "DGCR2": {
+      "region": [
+       "chr22",
+       19036281,
+       19122454
+      ],
+      "tp_base": 450,
+      "fn": 6,
+      "sd_share": 0.0
+     }
+    },
+    "released_a10k": {
+     "MED15": {
+      "region": [
+       "chr22",
+       20495912,
+       20587632
+      ],
+      "tp_base": 516,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "DGCR6": {
+      "region": [
+       "chr22",
+       18906027,
+       18914238
+      ],
+      "tp_base": 62,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "gene_id": {
+      "region": [
+       "chr22",
+       21008246,
+       21032572
+      ],
+      "tp_base": 237,
+      "fn": 6,
+      "sd_share": 0.328
+     },
+     "COMT": {
+      "region": [
+       "chr22",
+       19941370,
+       19969975
+      ],
+      "tp_base": 286,
+      "fn": 7,
+      "sd_share": 0.0
+     },
+     "ARVCF": {
+      "region": [
+       "chr22",
+       19969895,
+       20016823
+      ],
+      "tp_base": 431,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TANGO2": {
+      "region": [
+       "chr22",
+       20017013,
+       20067164
+      ],
+      "tp_base": 374,
+      "fn": 10,
+      "sd_share": 0.0
+     },
+     "ZDHHC8": {
+      "region": [
+       "chr22",
+       20129455,
+       20148007
+      ],
+      "tp_base": 116,
+      "fn": 1,
+      "sd_share": 0.376
+     },
+     "CCDC188": {
+      "region": [
+       "chr22",
+       20148415,
+       20151055
+      ],
+      "tp_base": 26,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "HIRA": {
+      "region": [
+       "chr22",
+       19330697,
+       19447450
+      ],
+      "tp_base": 532,
+      "fn": 15,
+      "sd_share": 0.0
+     },
+     "UFD1": {
+      "region": [
+       "chr22",
+       19449910,
+       19479202
+      ],
+      "tp_base": 132,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CDC45": {
+      "region": [
+       "chr22",
+       19479456,
+       19520612
+      ],
+      "tp_base": 181,
+      "fn": 5,
+      "sd_share": 0.0
+     },
+     "SEPTIN5": {
+      "region": [
+       "chr22",
+       19714502,
+       19724224
+      ],
+      "tp_base": 5,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GP1BB": {
+      "region": [
+       "chr22",
+       19723538,
+       19724771
+      ],
+      "tp_base": 2,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GNB1L": {
+      "region": [
+       "chr22",
+       19783222,
+       19854939
+      ],
+      "tp_base": 263,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTN4R": {
+      "region": [
+       "chr22",
+       20241414,
+       20283246
+      ],
+      "tp_base": 284,
+      "fn": 0,
+      "sd_share": 0.507
+     },
+     "DGCR6L": {
+      "region": [
+       "chr22",
+       20314237,
+       20320080
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "TXNRD2": {
+      "region": [
+       "chr22",
+       19875516,
+       19941820
+      ],
+      "tp_base": 492,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "C22orf39": {
+      "region": [
+       "chr22",
+       19351367,
+       19447711
+      ],
+      "tp_base": 386,
+      "fn": 10,
+      "sd_share": 0.0
+     },
+     "ZNF74": {
+      "region": [
+       "chr22",
+       20394114,
+       20408461
+      ],
+      "tp_base": 159,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "KLHL22": {
+      "region": [
+       "chr22",
+       20441518,
+       20495844
+      ],
+      "tp_base": 283,
+      "fn": 6,
+      "sd_share": 0.058
+     },
+     "ESS2": {
+      "region": [
+       "chr22",
+       19130278,
+       19144684
+      ],
+      "tp_base": 39,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "TSSK2": {
+      "region": [
+       "chr22",
+       19131307,
+       19132622
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "GSC2": {
+      "region": [
+       "chr22",
+       19146992,
+       19150292
+      ],
+      "tp_base": 10,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SLC25A1": {
+      "region": [
+       "chr22",
+       19175580,
+       19178739
+      ],
+      "tp_base": 18,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "MRPL40": {
+      "region": [
+       "chr22",
+       19432544,
+       19436075
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "PRODH": {
+      "region": [
+       "chr22",
+       18912776,
+       18936553
+      ],
+      "tp_base": 266,
+      "fn": 2,
+      "sd_share": 1.0
+     },
+     "SERPIND1": {
+      "region": [
+       "chr22",
+       20774112,
+       20787720
+      ],
+      "tp_base": 50,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SNAP29": {
+      "region": [
+       "chr22",
+       20859006,
+       20891214
+      ],
+      "tp_base": 178,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "CRKL": {
+      "region": [
+       "chr22",
+       20917406,
+       20953747
+      ],
+      "tp_base": 412,
+      "fn": 26,
+      "sd_share": 0.0
+     },
+     "THAP7": {
+      "region": [
+       "chr22",
+       20999103,
+       21002196
+      ],
+      "tp_base": 13,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "AIFM3": {
+      "region": [
+       "chr22",
+       20965107,
+       20981360
+      ],
+      "tp_base": 273,
+      "fn": 9,
+      "sd_share": 0.0
+     },
+     "TMEM191C": {
+      "region": [
+       "chr22",
+       21466422,
+       21471269
+      ],
+      "tp_base": 61,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "CLDN5": {
+      "region": [
+       "chr22",
+       19523023,
+       19527545
+      ],
+      "tp_base": 17,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "SCARF2": {
+      "region": [
+       "chr22",
+       20424583,
+       20437826
+      ],
+      "tp_base": 79,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "P2RX6": {
+      "region": [
+       "chr22",
+       21009807,
+       21028013
+      ],
+      "tp_base": 180,
+      "fn": 6,
+      "sd_share": 0.439
+     },
+     "LRRC74B": {
+      "region": [
+       "chr22",
+       21045945,
+       21064168
+      ],
+      "tp_base": 151,
+      "fn": 2,
+      "sd_share": 0.543
+     },
+     "PI4KA": {
+      "region": [
+       "chr22",
+       20707690,
+       20859417
+      ],
+      "tp_base": 603,
+      "fn": 117,
+      "sd_share": 0.125
+     },
+     "HIC2": {
+      "region": [
+       "chr22",
+       21417370,
+       21451463
+      ],
+      "tp_base": 58,
+      "fn": 0,
+      "sd_share": 0.754
+     },
+     "FAM246C": {
+      "region": [
+       "chr22",
+       19029523,
+       19031242
+      ],
+      "tp_base": 0,
+      "fn": 10,
+      "sd_share": 1.0
+     },
+     "RIMBP3B": {
+      "region": [
+       "chr22",
+       21383750,
+       21389478
+      ],
+      "tp_base": 2,
+      "fn": 13,
+      "sd_share": 1.0
+     },
+     "FAM246A": {
+      "region": [
+       "chr22",
+       21360600,
+       21361299
+      ],
+      "tp_base": 0,
+      "fn": 5,
+      "sd_share": 1.0
+     },
+     "TBX1": {
+      "region": [
+       "chr22",
+       19756702,
+       19783593
+      ],
+      "tp_base": 189,
+      "fn": 10,
+      "sd_share": 0.0
+     },
+     "LZTR1": {
+      "region": [
+       "chr22",
+       20982268,
+       20999032
+      ],
+      "tp_base": 143,
+      "fn": 4,
+      "sd_share": 0.0
+     },
+     "TRMT2A": {
+      "region": [
+       "chr22",
+       20111874,
+       20117392
+      ],
+      "tp_base": 25,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RIMBP3": {
+      "region": [
+       "chr22",
+       18605814,
+       18611919
+      ],
+      "tp_base": 4,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "FAM246B": {
+      "region": [
+       "chr22",
+       18633983,
+       18634682
+      ],
+      "tp_base": 0,
+      "fn": 0,
+      "sd_share": 1.0
+     },
+     "SLC7A4": {
+      "region": [
+       "chr22",
+       21028717,
+       21032840
+      ],
+      "tp_base": 24,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "CLTCL1": {
+      "region": [
+       "chr22",
+       19179472,
+       19291719
+      ],
+      "tp_base": 764,
+      "fn": 15,
+      "sd_share": 0.0
+     },
+     "DGCR8": {
+      "region": [
+       "chr22",
+       20080220,
+       20111877
+      ],
+      "tp_base": 104,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RTL10": {
+      "region": [
+       "chr22",
+       19846137,
+       19854896
+      ],
+      "tp_base": 34,
+      "fn": 0,
+      "sd_share": 0.0
+     },
+     "RANBP1": {
+      "region": [
+       "chr22",
+       20115937,
+       20127355
+      ],
+      "tp_base": 53,
+      "fn": 3,
+      "sd_share": 0.0
+     },
+     "TUBA3FP": {
+      "region": [
+       "chr22",
+       21008192,
+       21014292
+      ],
+      "tp_base": 90,
+      "fn": 4,
+      "sd_share": 0.644
+     },
+     "DGCR2": {
+      "region": [
+       "chr22",
+       19036281,
+       19122454
+      ],
+      "tp_base": 441,
+      "fn": 15,
+      "sd_share": 0.0
+     }
+    }
+   },
+   "released_vcf_released": {
+    "all": {
+     "total": {
+      "tp_base": 17080,
+      "fn": 2983,
+      "tp_comp": 17044,
+      "fp": 1249,
+      "precision": 0.9317,
+      "recall": 0.8513,
+      "f1": 0.8897
+     },
+     "sd": {
+      "tp_base": 3662,
+      "fn": 2726,
+      "tp_comp": 3458,
+      "fp": 445,
+      "precision": 0.886,
+      "recall": 0.5733,
+      "f1": 0.6961
+     },
+     "other": {
+      "tp_base": 13418,
+      "fn": 257,
+      "tp_comp": 13586,
+      "fp": 804,
+      "precision": 0.9441,
+      "recall": 0.9812,
+      "f1": 0.9623
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 119,
+      "fn": 40,
+      "tp_comp": 128,
+      "fp": 12,
+      "precision": 0.9143,
+      "recall": 0.7484,
+      "f1": 0.8231
+     },
+     "sd": {
+      "tp_base": 38,
+      "fn": 38,
+      "tp_comp": 41,
+      "fp": 8,
+      "precision": 0.8367,
+      "recall": 0.5,
+      "f1": 0.626
+     },
+     "other": {
+      "tp_base": 81,
+      "fn": 2,
+      "tp_comp": 87,
+      "fp": 4,
+      "precision": 0.956,
+      "recall": 0.9759,
+      "f1": 0.9659
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 3045,
+       "fn": 825,
+       "tp_comp": 3058,
+       "fp": 413,
+       "f1": 0.8313
+      },
+      "sv": {
+       "tp_base": 17,
+       "fn": 11,
+       "tp_comp": 18,
+       "fp": 2,
+       "f1": 0.7251
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 3604,
+       "fn": 732,
+       "tp_comp": 3604,
+       "fp": 223,
+       "f1": 0.883
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 9,
+       "tp_comp": 21,
+       "fp": 3,
+       "f1": 0.7644
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 2469,
+       "fn": 842,
+       "tp_comp": 2427,
+       "fp": 190,
+       "f1": 0.8267
+      },
+      "sv": {
+       "tp_base": 16,
+       "fn": 8,
+       "tp_comp": 17,
+       "fp": 2,
+       "f1": 0.764
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3277,
+       "fn": 463,
+       "tp_comp": 3257,
+       "fp": 214,
+       "f1": 0.9062
+      },
+      "sv": {
+       "tp_base": 21,
+       "fn": 2,
+       "tp_comp": 22,
+       "fp": 1,
+       "f1": 0.9343
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2711,
+       "fn": 68,
+       "tp_comp": 2718,
+       "fp": 110,
+       "f1": 0.9683
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 5,
+       "tp_comp": 24,
+       "fp": 3,
+       "f1": 0.8502
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 1974,
+       "fn": 53,
+       "tp_comp": 1980,
+       "fp": 99,
+       "f1": 0.963
+      },
+      "sv": {
+       "tp_base": 24,
+       "fn": 5,
+       "tp_comp": 26,
+       "fp": 1,
+       "f1": 0.8902
+      }
+     }
+    }
+   },
+   "released_vcf_a10k": {
+    "all": {
+     "total": {
+      "tp_base": 16542,
+      "fn": 3521,
+      "tp_comp": 16294,
+      "fp": 771,
+      "precision": 0.9548,
+      "recall": 0.8245,
+      "f1": 0.8849
+     },
+     "sd": {
+      "tp_base": 3227,
+      "fn": 3161,
+      "tp_comp": 3007,
+      "fp": 337,
+      "precision": 0.8992,
+      "recall": 0.5052,
+      "f1": 0.6469
+     },
+     "other": {
+      "tp_base": 13315,
+      "fn": 360,
+      "tp_comp": 13287,
+      "fp": 434,
+      "precision": 0.9684,
+      "recall": 0.9737,
+      "f1": 0.971
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 109,
+      "fn": 50,
+      "tp_comp": 111,
+      "fp": 8,
+      "precision": 0.9328,
+      "recall": 0.6855,
+      "f1": 0.7903
+     },
+     "sd": {
+      "tp_base": 28,
+      "fn": 48,
+      "tp_comp": 30,
+      "fp": 4,
+      "precision": 0.8824,
+      "recall": 0.3684,
+      "f1": 0.5198
+     },
+     "other": {
+      "tp_base": 81,
+      "fn": 2,
+      "tp_comp": 81,
+      "fp": 4,
+      "precision": 0.9529,
+      "recall": 0.9759,
+      "f1": 0.9643
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 2921,
+       "fn": 949,
+       "tp_comp": 2890,
+       "fp": 273,
+       "f1": 0.8267
+      },
+      "sv": {
+       "tp_base": 15,
+       "fn": 13,
+       "tp_comp": 15,
+       "fp": 2,
+       "f1": 0.6667
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 3462,
+       "fn": 874,
+       "tp_comp": 3386,
+       "fp": 121,
+       "f1": 0.8741
+      },
+      "sv": {
+       "tp_base": 17,
+       "fn": 11,
+       "tp_comp": 17,
+       "fp": 1,
+       "f1": 0.7391
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 2359,
+       "fn": 952,
+       "tp_comp": 2278,
+       "fp": 109,
+       "f1": 0.8159
+      },
+      "sv": {
+       "tp_base": 15,
+       "fn": 9,
+       "tp_comp": 15,
+       "fp": 2,
+       "f1": 0.7317
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3138,
+       "fn": 602,
+       "tp_comp": 3088,
+       "fp": 123,
+       "f1": 0.8962
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 3,
+       "tp_comp": 20,
+       "fp": 1,
+       "f1": 0.9091
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2699,
+       "fn": 80,
+       "tp_comp": 2686,
+       "fp": 79,
+       "f1": 0.9713
+      },
+      "sv": {
+       "tp_base": 20,
+       "fn": 7,
+       "tp_comp": 21,
+       "fp": 1,
+       "f1": 0.8342
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 1963,
+       "fn": 64,
+       "tp_comp": 1966,
+       "fp": 66,
+       "f1": 0.968
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 7,
+       "tp_comp": 23,
+       "fp": 1,
+       "f1": 0.8469
+      }
+     }
+    }
+   },
+   "released_vcf_a100k": {
+    "all": {
+     "total": {
+      "tp_base": 16539,
+      "fn": 3524,
+      "tp_comp": 16275,
+      "fp": 745,
+      "precision": 0.9562,
+      "recall": 0.8244,
+      "f1": 0.8854
+     },
+     "sd": {
+      "tp_base": 3245,
+      "fn": 3143,
+      "tp_comp": 3009,
+      "fp": 305,
+      "precision": 0.908,
+      "recall": 0.508,
+      "f1": 0.6515
+     },
+     "other": {
+      "tp_base": 13294,
+      "fn": 381,
+      "tp_comp": 13266,
+      "fp": 440,
+      "precision": 0.9679,
+      "recall": 0.9721,
+      "f1": 0.97
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 119,
+      "fn": 40,
+      "tp_comp": 121,
+      "fp": 12,
+      "precision": 0.9098,
+      "recall": 0.7484,
+      "f1": 0.8213
+     },
+     "sd": {
+      "tp_base": 38,
+      "fn": 38,
+      "tp_comp": 40,
+      "fp": 8,
+      "precision": 0.8333,
+      "recall": 0.5,
+      "f1": 0.625
+     },
+     "other": {
+      "tp_base": 81,
+      "fn": 2,
+      "tp_comp": 81,
+      "fp": 4,
+      "precision": 0.9529,
+      "recall": 0.9759,
+      "f1": 0.9643
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 2918,
+       "fn": 952,
+       "tp_comp": 2887,
+       "fp": 268,
+       "f1": 0.8268
+      },
+      "sv": {
+       "tp_base": 17,
+       "fn": 11,
+       "tp_comp": 17,
+       "fp": 2,
+       "f1": 0.7234
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 3467,
+       "fn": 869,
+       "tp_comp": 3375,
+       "fp": 109,
+       "f1": 0.8761
+      },
+      "sv": {
+       "tp_base": 19,
+       "fn": 9,
+       "tp_comp": 19,
+       "fp": 3,
+       "f1": 0.76
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 2359,
+       "fn": 952,
+       "tp_comp": 2278,
+       "fp": 104,
+       "f1": 0.8166
+      },
+      "sv": {
+       "tp_base": 16,
+       "fn": 8,
+       "tp_comp": 16,
+       "fp": 2,
+       "f1": 0.7619
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 3143,
+       "fn": 597,
+       "tp_comp": 3093,
+       "fp": 115,
+       "f1": 0.898
+      },
+      "sv": {
+       "tp_base": 21,
+       "fn": 2,
+       "tp_comp": 21,
+       "fp": 1,
+       "f1": 0.9333
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 2694,
+       "fn": 85,
+       "tp_comp": 2681,
+       "fp": 81,
+       "f1": 0.97
+      },
+      "sv": {
+       "tp_base": 22,
+       "fn": 5,
+       "tp_comp": 23,
+       "fp": 3,
+       "f1": 0.8483
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 1958,
+       "fn": 69,
+       "tp_comp": 1961,
+       "fp": 68,
+       "f1": 0.9662
+      },
+      "sv": {
+       "tp_base": 24,
+       "fn": 5,
+       "tp_comp": 25,
+       "fp": 1,
+       "f1": 0.8895
+      }
+     }
+    }
+   }
+  },
+  "r5": {
+   "region": [
+    "chr5",
+    69400000,
+    71500000
+   ],
+   "extract": {
+    "region": [
+     "chr5",
+     69400000,
+     71500000
+    ],
+    "grch38_offset": 69399946,
+    "grch38_bp": 2100145,
+    "stretches": {
+     "HG002#1#chr5:77000272-78826166": {
+      "locus_bp": 1822548,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 169677
+     },
+     "HG002#2#chr5:71075936-73229349": {
+      "locus_bp": 2149453,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 205804
+     },
+     "HG00673#1#JAHBBZ020000002.1:70922637-72943706": {
+      "locus_bp": 2017075,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 207275
+     },
+     "HG00673#2#CM089156.1:70599090-72574714": {
+      "locus_bp": 1971921,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 206453
+     },
+     "HG00733#1#CM099629.1:69688828-71641588": {
+      "locus_bp": 1949233,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 202367
+     },
+     "HG00733#2#CM099641.1:72633258-74538346": {
+      "locus_bp": 1900485,
+      "grch38_span": [
+       69399946,
+       71500091
+      ],
+      "steps": 181167
+     }
+    },
+    "haplotypes": [
+     "HG002#1",
+     "HG002#2",
+     "HG00673#1",
+     "HG00673#2",
+     "HG00733#1",
+     "HG00733#2"
+    ],
+    "gfa": {
+     "segments": 44534,
+     "links": 53522
+    },
+    "grch38_identity_to_fasta": 1.0,
+    "locus": "r5",
+    "source": "https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.chr5.gfa.zst"
+   },
+   "pathwalk": {
+    "all": {
+     "total": {
+      "tp_base": 6576,
+      "fn": 1342,
+      "tp_comp": 6576,
+      "fp": 1291,
+      "precision": 0.8359,
+      "recall": 0.8305,
+      "f1": 0.8332
+     },
+     "sd": {
+      "tp_base": 5316,
+      "fn": 1300,
+      "tp_comp": 5296,
+      "fp": 1102,
+      "precision": 0.8278,
+      "recall": 0.8035,
+      "f1": 0.8155
+     },
+     "other": {
+      "tp_base": 1260,
+      "fn": 42,
+      "tp_comp": 1280,
+      "fp": 189,
+      "precision": 0.8713,
+      "recall": 0.9677,
+      "f1": 0.917
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 24,
+      "fn": 19,
+      "tp_comp": 26,
+      "fp": 17,
+      "precision": 0.6047,
+      "recall": 0.5581,
+      "f1": 0.5805
+     },
+     "sd": {
+      "tp_base": 16,
+      "fn": 8,
+      "tp_comp": 16,
+      "fp": 7,
+      "precision": 0.6957,
+      "recall": 0.6667,
+      "f1": 0.6809
+     },
+     "other": {
+      "tp_base": 8,
+      "fn": 11,
+      "tp_comp": 10,
+      "fp": 10,
+      "precision": 0.5,
+      "recall": 0.4211,
+      "f1": 0.4571
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1715,
+       "fn": 300,
+       "tp_comp": 1722,
+       "fp": 295,
+       "f1": 0.8524
+      },
+      "sv": {
+       "tp_base": 6,
+       "fn": 2,
+       "tp_comp": 6,
+       "fp": 2,
+       "f1": 0.75
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1574,
+       "fn": 401,
+       "tp_comp": 1571,
+       "fp": 318,
+       "f1": 0.8139
+      },
+      "sv": {
+       "tp_base": 4,
+       "fn": 4,
+       "tp_comp": 5,
+       "fp": 3,
+       "f1": 0.5556
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1776,
+       "fn": 394,
+       "tp_comp": 1775,
+       "fp": 412,
+       "f1": 0.815
+      },
+      "sv": {
+       "tp_base": 5,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 4,
+       "f1": 0.5263
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 1142,
+       "fn": 241,
+       "tp_comp": 1140,
+       "fp": 252,
+       "f1": 0.8223
+      },
+      "sv": {
+       "tp_base": 7,
+       "fn": 4,
+       "tp_comp": 7,
+       "fp": 3,
+       "f1": 0.6667
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 192,
+       "fp": 6,
+       "f1": 0.9796
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 4,
+       "f1": 0.25
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 176,
+       "fn": 4,
+       "tp_comp": 176,
+       "fp": 8,
+       "f1": 0.967
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.4444
+      }
+     }
+    }
+   },
+   "pathwalk_refill": {
+    "all": {
+     "total": {
+      "tp_base": 6576,
+      "fn": 1342,
+      "tp_comp": 6576,
+      "fp": 1291,
+      "precision": 0.8359,
+      "recall": 0.8305,
+      "f1": 0.8332
+     },
+     "sd": {
+      "tp_base": 5316,
+      "fn": 1300,
+      "tp_comp": 5296,
+      "fp": 1102,
+      "precision": 0.8278,
+      "recall": 0.8035,
+      "f1": 0.8155
+     },
+     "other": {
+      "tp_base": 1260,
+      "fn": 42,
+      "tp_comp": 1280,
+      "fp": 189,
+      "precision": 0.8713,
+      "recall": 0.9677,
+      "f1": 0.917
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 24,
+      "fn": 19,
+      "tp_comp": 26,
+      "fp": 17,
+      "precision": 0.6047,
+      "recall": 0.5581,
+      "f1": 0.5805
+     },
+     "sd": {
+      "tp_base": 16,
+      "fn": 8,
+      "tp_comp": 16,
+      "fp": 7,
+      "precision": 0.6957,
+      "recall": 0.6667,
+      "f1": 0.6809
+     },
+     "other": {
+      "tp_base": 8,
+      "fn": 11,
+      "tp_comp": 10,
+      "fp": 10,
+      "precision": 0.5,
+      "recall": 0.4211,
+      "f1": 0.4571
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1715,
+       "fn": 300,
+       "tp_comp": 1722,
+       "fp": 295,
+       "f1": 0.8524
+      },
+      "sv": {
+       "tp_base": 6,
+       "fn": 2,
+       "tp_comp": 6,
+       "fp": 2,
+       "f1": 0.75
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1574,
+       "fn": 401,
+       "tp_comp": 1571,
+       "fp": 318,
+       "f1": 0.8139
+      },
+      "sv": {
+       "tp_base": 4,
+       "fn": 4,
+       "tp_comp": 5,
+       "fp": 3,
+       "f1": 0.5556
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1776,
+       "fn": 394,
+       "tp_comp": 1775,
+       "fp": 412,
+       "f1": 0.815
+      },
+      "sv": {
+       "tp_base": 5,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 4,
+       "f1": 0.5263
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 1142,
+       "fn": 241,
+       "tp_comp": 1140,
+       "fp": 252,
+       "f1": 0.8223
+      },
+      "sv": {
+       "tp_base": 7,
+       "fn": 4,
+       "tp_comp": 7,
+       "fp": 3,
+       "f1": 0.6667
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 192,
+       "fp": 6,
+       "f1": 0.9796
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 4,
+       "f1": 0.25
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 176,
+       "fn": 4,
+       "tp_comp": 176,
+       "fp": 8,
+       "f1": 0.967
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.4444
+      }
+     }
+    }
+   },
+   "released_vcf_a10k_rescored": {
+    "all": {
+     "total": {
+      "tp_base": 4776,
+      "fn": 3142,
+      "tp_comp": 4722,
+      "fp": 927,
+      "precision": 0.8359,
+      "recall": 0.6032,
+      "f1": 0.7007
+     },
+     "sd": {
+      "tp_base": 3499,
+      "fn": 3117,
+      "tp_comp": 3455,
+      "fp": 847,
+      "precision": 0.8031,
+      "recall": 0.5289,
+      "f1": 0.6378
+     },
+     "other": {
+      "tp_base": 1277,
+      "fn": 25,
+      "tp_comp": 1267,
+      "fp": 80,
+      "precision": 0.9406,
+      "recall": 0.9808,
+      "f1": 0.9603
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 17,
+      "fn": 26,
+      "tp_comp": 21,
+      "fp": 6,
+      "precision": 0.7778,
+      "recall": 0.3953,
+      "f1": 0.5242
+     },
+     "sd": {
+      "tp_base": 3,
+      "fn": 21,
+      "tp_comp": 3,
+      "fp": 4,
+      "precision": 0.4286,
+      "recall": 0.125,
+      "f1": 0.1935
+     },
+     "other": {
+      "tp_base": 14,
+      "fn": 5,
+      "tp_comp": 18,
+      "fp": 2,
+      "precision": 0.9,
+      "recall": 0.7368,
+      "f1": 0.8103
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1209,
+       "fn": 806,
+       "tp_comp": 1202,
+       "fp": 256,
+       "f1": 0.6945
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 4,
+       "fp": 1,
+       "f1": 0.5106
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1121,
+       "fn": 854,
+       "tp_comp": 1101,
+       "fp": 229,
+       "f1": 0.6734
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 1,
+       "f1": 0.5172
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1144,
+       "fn": 1026,
+       "tp_comp": 1134,
+       "fp": 271,
+       "f1": 0.6378
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 8,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.3077
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 931,
+       "fn": 452,
+       "tp_comp": 919,
+       "fp": 162,
+       "f1": 0.7514
+      },
+      "sv": {
+       "tp_base": 6,
+       "fn": 5,
+       "tp_comp": 6,
+       "fp": 1,
+       "f1": 0.6667
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 191,
+       "fp": 4,
+       "f1": 0.9846
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 2,
+       "f1": 0.3333
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 178,
+       "fn": 2,
+       "tp_comp": 175,
+       "fp": 5,
+       "f1": 0.9805
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 3,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   },
+   "genes": {
+    "pathwalk": {
+     "RAD17": {
+      "region": [
+       "chr5",
+       69369292,
+       69414801
+      ],
+      "tp_base": 152,
+      "fn": 11,
+      "sd_share": 0.0
+     },
+     "MARVELD2": {
+      "region": [
+       "chr5",
+       69415064,
+       69444330
+      ],
+      "tp_base": 226,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "GTF2H2C": {
+      "region": [
+       "chr5",
+       69560190,
+       69595221
+      ],
+      "tp_base": 280,
+      "fn": 13,
+      "sd_share": 1.0
+     },
+     "OCLN": {
+      "region": [
+       "chr5",
+       69492291,
+       69558104
+      ],
+      "tp_base": 295,
+      "fn": 15,
+      "sd_share": 0.368
+     },
+     "BDP1": {
+      "region": [
+       "chr5",
+       71455650,
+       71567820
+      ],
+      "tp_base": 269,
+      "fn": 0,
+      "sd_share": 0.027
+     },
+     "SERF1A": {
+      "region": [
+       "chr5",
+       70900668,
+       70918530
+      ],
+      "tp_base": 69,
+      "fn": 8,
+      "sd_share": 1.0
+     },
+     "SMN1": {
+      "region": [
+       "chr5",
+       70925029,
+       70953942
+      ],
+      "tp_base": 57,
+      "fn": 3,
+      "sd_share": 1.0
+     },
+     "NAIP": {
+      "region": [
+       "chr5",
+       70968165,
+       71025339
+      ],
+      "tp_base": 277,
+      "fn": 4,
+      "sd_share": 0.901
+     },
+     "GTF2H2": {
+      "region": [
+       "chr5",
+       71035015,
+       71067689
+      ],
+      "tp_base": 215,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "SERF1B": {
+      "region": [
+       "chr5",
+       70025250,
+       70043113
+      ],
+      "tp_base": 0,
+      "fn": 37,
+      "sd_share": 1.0
+     },
+     "SMN2": {
+      "region": [
+       "chr5",
+       70049637,
+       70078522
+      ],
+      "tp_base": 0,
+      "fn": 65,
+      "sd_share": 1.0
+     }
+    },
+    "pathwalk_refill": {
+     "RAD17": {
+      "region": [
+       "chr5",
+       69369292,
+       69414801
+      ],
+      "tp_base": 152,
+      "fn": 11,
+      "sd_share": 0.0
+     },
+     "MARVELD2": {
+      "region": [
+       "chr5",
+       69415064,
+       69444330
+      ],
+      "tp_base": 226,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "GTF2H2C": {
+      "region": [
+       "chr5",
+       69560190,
+       69595221
+      ],
+      "tp_base": 280,
+      "fn": 13,
+      "sd_share": 1.0
+     },
+     "OCLN": {
+      "region": [
+       "chr5",
+       69492291,
+       69558104
+      ],
+      "tp_base": 295,
+      "fn": 15,
+      "sd_share": 0.368
+     },
+     "BDP1": {
+      "region": [
+       "chr5",
+       71455650,
+       71567820
+      ],
+      "tp_base": 269,
+      "fn": 0,
+      "sd_share": 0.027
+     },
+     "SERF1A": {
+      "region": [
+       "chr5",
+       70900668,
+       70918530
+      ],
+      "tp_base": 69,
+      "fn": 8,
+      "sd_share": 1.0
+     },
+     "SMN1": {
+      "region": [
+       "chr5",
+       70925029,
+       70953942
+      ],
+      "tp_base": 57,
+      "fn": 3,
+      "sd_share": 1.0
+     },
+     "NAIP": {
+      "region": [
+       "chr5",
+       70968165,
+       71025339
+      ],
+      "tp_base": 277,
+      "fn": 4,
+      "sd_share": 0.901
+     },
+     "GTF2H2": {
+      "region": [
+       "chr5",
+       71035015,
+       71067689
+      ],
+      "tp_base": 215,
+      "fn": 1,
+      "sd_share": 1.0
+     },
+     "SERF1B": {
+      "region": [
+       "chr5",
+       70025250,
+       70043113
+      ],
+      "tp_base": 0,
+      "fn": 37,
+      "sd_share": 1.0
+     },
+     "SMN2": {
+      "region": [
+       "chr5",
+       70049637,
+       70078522
+      ],
+      "tp_base": 0,
+      "fn": 65,
+      "sd_share": 1.0
+     }
+    },
+    "released_a10k": {
+     "RAD17": {
+      "region": [
+       "chr5",
+       69369292,
+       69414801
+      ],
+      "tp_base": 157,
+      "fn": 6,
+      "sd_share": 0.0
+     },
+     "MARVELD2": {
+      "region": [
+       "chr5",
+       69415064,
+       69444330
+      ],
+      "tp_base": 230,
+      "fn": 2,
+      "sd_share": 0.0
+     },
+     "GTF2H2C": {
+      "region": [
+       "chr5",
+       69560190,
+       69595221
+      ],
+      "tp_base": 67,
+      "fn": 226,
+      "sd_share": 1.0
+     },
+     "OCLN": {
+      "region": [
+       "chr5",
+       69492291,
+       69558104
+      ],
+      "tp_base": 300,
+      "fn": 10,
+      "sd_share": 0.368
+     },
+     "BDP1": {
+      "region": [
+       "chr5",
+       71455650,
+       71567820
+      ],
+      "tp_base": 269,
+      "fn": 0,
+      "sd_share": 0.027
+     },
+     "SERF1A": {
+      "region": [
+       "chr5",
+       70900668,
+       70918530
+      ],
+      "tp_base": 0,
+      "fn": 77,
+      "sd_share": 1.0
+     },
+     "SMN1": {
+      "region": [
+       "chr5",
+       70925029,
+       70953942
+      ],
+      "tp_base": 32,
+      "fn": 28,
+      "sd_share": 1.0
+     },
+     "NAIP": {
+      "region": [
+       "chr5",
+       70968165,
+       71025339
+      ],
+      "tp_base": 187,
+      "fn": 94,
+      "sd_share": 0.901
+     },
+     "GTF2H2": {
+      "region": [
+       "chr5",
+       71035015,
+       71067689
+      ],
+      "tp_base": 124,
+      "fn": 92,
+      "sd_share": 1.0
+     },
+     "SERF1B": {
+      "region": [
+       "chr5",
+       70025250,
+       70043113
+      ],
+      "tp_base": 33,
+      "fn": 4,
+      "sd_share": 1.0
+     },
+     "SMN2": {
+      "region": [
+       "chr5",
+       70049637,
+       70078522
+      ],
+      "tp_base": 56,
+      "fn": 9,
+      "sd_share": 1.0
+     }
+    }
+   },
+   "released_vcf_released": {
+    "all": {
+     "total": {
+      "tp_base": 4891,
+      "fn": 3027,
+      "tp_comp": 4878,
+      "fp": 1093,
+      "precision": 0.8169,
+      "recall": 0.6177,
+      "f1": 0.7035
+     },
+     "sd": {
+      "tp_base": 3611,
+      "fn": 3005,
+      "tp_comp": 3598,
+      "fp": 981,
+      "precision": 0.7858,
+      "recall": 0.5458,
+      "f1": 0.6442
+     },
+     "other": {
+      "tp_base": 1280,
+      "fn": 22,
+      "tp_comp": 1280,
+      "fp": 112,
+      "precision": 0.9195,
+      "recall": 0.9831,
+      "f1": 0.9503
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 19,
+      "fn": 24,
+      "tp_comp": 24,
+      "fp": 6,
+      "precision": 0.8,
+      "recall": 0.4419,
+      "f1": 0.5693
+     },
+     "sd": {
+      "tp_base": 4,
+      "fn": 20,
+      "tp_comp": 4,
+      "fp": 4,
+      "precision": 0.5,
+      "recall": 0.1667,
+      "f1": 0.25
+     },
+     "other": {
+      "tp_base": 15,
+      "fn": 4,
+      "tp_comp": 20,
+      "fp": 2,
+      "precision": 0.9091,
+      "recall": 0.7895,
+      "f1": 0.8451
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1231,
+       "fn": 784,
+       "tp_comp": 1231,
+       "fp": 298,
+       "f1": 0.6947
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 4,
+       "fp": 1,
+       "f1": 0.5106
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1150,
+       "fn": 825,
+       "tp_comp": 1140,
+       "fp": 266,
+       "f1": 0.6778
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 1,
+       "f1": 0.5172
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1184,
+       "fn": 986,
+       "tp_comp": 1188,
+       "fp": 327,
+       "f1": 0.6435
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 8,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.3077
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 955,
+       "fn": 428,
+       "tp_comp": 953,
+       "fp": 193,
+       "f1": 0.7545
+      },
+      "sv": {
+       "tp_base": 7,
+       "fn": 4,
+       "tp_comp": 8,
+       "fp": 1,
+       "f1": 0.7417
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 191,
+       "fp": 4,
+       "f1": 0.9846
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 2,
+       "f1": 0.3333
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 178,
+       "fn": 2,
+       "tp_comp": 175,
+       "fp": 5,
+       "f1": 0.9805
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 0,
+       "tp_comp": 4,
+       "fp": 0,
+       "f1": 1.0
+      }
+     }
+    }
+   },
+   "released_vcf_a10k": {
+    "all": {
+     "total": {
+      "tp_base": 4776,
+      "fn": 3142,
+      "tp_comp": 4722,
+      "fp": 927,
+      "precision": 0.8359,
+      "recall": 0.6032,
+      "f1": 0.7007
+     },
+     "sd": {
+      "tp_base": 3499,
+      "fn": 3117,
+      "tp_comp": 3455,
+      "fp": 847,
+      "precision": 0.8031,
+      "recall": 0.5289,
+      "f1": 0.6378
+     },
+     "other": {
+      "tp_base": 1277,
+      "fn": 25,
+      "tp_comp": 1267,
+      "fp": 80,
+      "precision": 0.9406,
+      "recall": 0.9808,
+      "f1": 0.9603
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 17,
+      "fn": 26,
+      "tp_comp": 21,
+      "fp": 6,
+      "precision": 0.7778,
+      "recall": 0.3953,
+      "f1": 0.5242
+     },
+     "sd": {
+      "tp_base": 3,
+      "fn": 21,
+      "tp_comp": 3,
+      "fp": 4,
+      "precision": 0.4286,
+      "recall": 0.125,
+      "f1": 0.1935
+     },
+     "other": {
+      "tp_base": 14,
+      "fn": 5,
+      "tp_comp": 18,
+      "fp": 2,
+      "precision": 0.9,
+      "recall": 0.7368,
+      "f1": 0.8103
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1209,
+       "fn": 806,
+       "tp_comp": 1202,
+       "fp": 256,
+       "f1": 0.6945
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 4,
+       "fp": 1,
+       "f1": 0.5106
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1121,
+       "fn": 854,
+       "tp_comp": 1101,
+       "fp": 229,
+       "f1": 0.6734
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 1,
+       "f1": 0.5172
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1144,
+       "fn": 1026,
+       "tp_comp": 1134,
+       "fp": 271,
+       "f1": 0.6378
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 8,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.3077
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 931,
+       "fn": 452,
+       "tp_comp": 919,
+       "fp": 162,
+       "f1": 0.7514
+      },
+      "sv": {
+       "tp_base": 6,
+       "fn": 5,
+       "tp_comp": 6,
+       "fp": 1,
+       "f1": 0.6667
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 191,
+       "fp": 4,
+       "f1": 0.9846
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 2,
+       "f1": 0.3333
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 178,
+       "fn": 2,
+       "tp_comp": 175,
+       "fp": 5,
+       "f1": 0.9805
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 3,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   },
+   "released_vcf_a100k": {
+    "all": {
+     "total": {
+      "tp_base": 4700,
+      "fn": 3218,
+      "tp_comp": 4641,
+      "fp": 918,
+      "precision": 0.8349,
+      "recall": 0.5936,
+      "f1": 0.6938
+     },
+     "sd": {
+      "tp_base": 3423,
+      "fn": 3193,
+      "tp_comp": 3374,
+      "fp": 838,
+      "precision": 0.801,
+      "recall": 0.5174,
+      "f1": 0.6287
+     },
+     "other": {
+      "tp_base": 1277,
+      "fn": 25,
+      "tp_comp": 1267,
+      "fp": 80,
+      "precision": 0.9406,
+      "recall": 0.9808,
+      "f1": 0.9603
+     }
+    },
+    "sv": {
+     "total": {
+      "tp_base": 17,
+      "fn": 26,
+      "tp_comp": 21,
+      "fp": 6,
+      "precision": 0.7778,
+      "recall": 0.3953,
+      "f1": 0.5242
+     },
+     "sd": {
+      "tp_base": 3,
+      "fn": 21,
+      "tp_comp": 3,
+      "fp": 4,
+      "precision": 0.4286,
+      "recall": 0.125,
+      "f1": 0.1935
+     },
+     "other": {
+      "tp_base": 14,
+      "fn": 5,
+      "tp_comp": 18,
+      "fp": 2,
+      "precision": 0.9,
+      "recall": 0.7368,
+      "f1": 0.8103
+     }
+    },
+    "per_hap": {
+     "HG00673#1": {
+      "all": {
+       "tp_base": 1196,
+       "fn": 819,
+       "tp_comp": 1188,
+       "fp": 253,
+       "f1": 0.6902
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 4,
+       "fp": 1,
+       "f1": 0.5106
+      }
+     },
+     "HG00673#2": {
+      "all": {
+       "tp_base": 1109,
+       "fn": 866,
+       "tp_comp": 1088,
+       "fp": 226,
+       "f1": 0.6692
+      },
+      "sv": {
+       "tp_base": 3,
+       "fn": 5,
+       "tp_comp": 5,
+       "fp": 1,
+       "f1": 0.5172
+      }
+     },
+     "HG00733#1": {
+      "all": {
+       "tp_base": 1118,
+       "fn": 1052,
+       "tp_comp": 1107,
+       "fp": 270,
+       "f1": 0.628
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 8,
+       "tp_comp": 2,
+       "fp": 1,
+       "f1": 0.3077
+      }
+     },
+     "HG00733#2": {
+      "all": {
+       "tp_base": 906,
+       "fn": 477,
+       "tp_comp": 892,
+       "fp": 160,
+       "f1": 0.7391
+      },
+      "sv": {
+       "tp_base": 6,
+       "fn": 5,
+       "tp_comp": 6,
+       "fp": 1,
+       "f1": 0.6667
+      }
+     },
+     "HG002#1": {
+      "all": {
+       "tp_base": 193,
+       "fn": 2,
+       "tp_comp": 191,
+       "fp": 4,
+       "f1": 0.9846
+      },
+      "sv": {
+       "tp_base": 1,
+       "fn": 2,
+       "tp_comp": 1,
+       "fp": 2,
+       "f1": 0.3333
+      }
+     },
+     "HG002#2": {
+      "all": {
+       "tp_base": 178,
+       "fn": 2,
+       "tp_comp": 175,
+       "fp": 5,
+       "f1": 0.9805
+      },
+      "sv": {
+       "tp_base": 2,
+       "fn": 1,
+       "tp_comp": 3,
+       "fp": 0,
+       "f1": 0.8
+      }
+     }
+    }
+   }
+  }
+ }
+}

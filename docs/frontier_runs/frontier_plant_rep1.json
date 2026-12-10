@@ -1,0 +1,108 @@
+{
+ "planted": 500,
+ "by_type": {
+  "SNV": 400,
+  "INDEL": 80,
+  "SV": 20
+ },
+ "by_tier": {
+  "diff_free_200bp": 500
+ },
+ "callers": {
+  "vg_deconstruct_a10k": {
+   "all": {
+    "right_copy": 428,
+    "wrong_copy": 54,
+    "missed": 18,
+    "also_in_paralog": 0
+   },
+   "SNV": {
+    "right_copy": 344,
+    "wrong_copy": 42,
+    "missed": 14,
+    "also_in_paralog": 0
+   },
+   "diff_free_200bp": {
+    "right_copy": 428,
+    "wrong_copy": 54,
+    "missed": 18,
+    "also_in_paralog": 0
+   },
+   "INDEL": {
+    "right_copy": 68,
+    "wrong_copy": 11,
+    "missed": 1,
+    "also_in_paralog": 0
+   },
+   "SV": {
+    "right_copy": 16,
+    "wrong_copy": 1,
+    "missed": 3,
+    "also_in_paralog": 0
+   }
+  },
+  "pathwalk": {
+   "all": {
+    "right_copy": 490,
+    "wrong_copy": 5,
+    "missed": 5,
+    "also_in_paralog": 0
+   },
+   "SNV": {
+    "right_copy": 392,
+    "wrong_copy": 4,
+    "missed": 4,
+    "also_in_paralog": 0
+   },
+   "diff_free_200bp": {
+    "right_copy": 490,
+    "wrong_copy": 5,
+    "missed": 5,
+    "also_in_paralog": 0
+   },
+   "INDEL": {
+    "right_copy": 79,
+    "wrong_copy": 0,
+    "missed": 1,
+    "also_in_paralog": 0
+   },
+   "SV": {
+    "right_copy": 19,
+    "wrong_copy": 1,
+    "missed": 0,
+    "also_in_paralog": 0
+   }
+  }
+ },
+ "run": 46281167479,
+ "seed": 1,
+ "graph": "22q11.2 monolithic, pggb -p 98 -s 10000 -k 47",
+ "pggb": {
+  "cpu_seconds": 1853.6,
+  "peak_rss_mb": 1859.4,
+  "method": "pggb",
+  "container": "ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474",
+  "image_tag": "v0.6.0",
+  "num_paths": 7,
+  "threads": 4,
+  "instance_type": "local",
+  "vcpus": 4,
+  "wall_seconds": 555.1,
+  "start_timestamp": "2026-11-29T16:15:32",
+  "stop_timestamp": "2026-11-29T16:24:47",
+  "status": "completed",
+  "final_gfa": "/home/runner/work4/build/final.gfa",
+  "gfa_size_bytes": 13674889,
+  "full_command": "docker run --rm -v /home/runner/work4/in:/data/input -v /home/runner/work4/build:/data/output ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474 bash -lc samtools faidx /data/input/r22.planted.fa && /usr/bin/time -v -o /data/output/time_v.txt pggb -i /data/input/r22.planted.fa -o /data/output -t 4 -n 7 -p 98 -s 10000 -K 19 -k 47 -j 0 -e 0 -B 100000000",
+  "config_sha256": "",
+  "pggb_params": {
+   "minimum_identity": 98,
+   "segment_length": 10000,
+   "mash_kmer": 19,
+   "match_length": 47,
+   "path_jump_max": 0,
+   "edge_jump_max": 0,
+   "transclose_batch": 100000000
+  }
+ }
+}

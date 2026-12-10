@@ -1,0 +1,1152 @@
+name: Experiment
+# Long benchmark runs on GitHub runners instead of a cloud session (docs/TIER3.md, docs/TIER4.md).
+# Start it from the Actions tab (Run workflow) on any pushed branch; results come back as an artifact.
+# tier3-* stages run on one runner. tier4-* stages fan out: one job per sample to align and project,
+# one job per chunk (and one for the monolithic graph) to build, one job per graph to stitch and score.
+# The Tier 3 scripts were written for the cloud machine's paths, so the job recreates them:
+# /home/user/linear-scaling-pangenome-sv -> this checkout, /home/user/work -> scratch on the runner.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "What to run"
+        type: choice
+        options: [tier3-e1e2, tier3-e4, tier3-scaling, tier4-arm, tier4-hard, tier4-cuts, frontier-e2, frontier-e1b, frontier-plant, frontier-heldout, frontier-realistic]
+        default: tier4-hard
+      reps:
+        description: "Replicates (tier3-e1e2 only)"
+        default: "1"
+      n:
+        description: "Haplotypes (tier4-arm: 6, 20 or 40; tier4-hard is always 6)"
+        default: "6"
+      pggb:
+        description: "PGGB settings (tier4): p90 = config/pipeline.yaml, p98 = -p 98 -s 10000 -k 47, p95k79 / p98k311 = -s 10000 with HPRC release 2's -p/-k"
+        type: choice
+        options: [p90, p98, p95k79, p98k311]
+        default: p90
+      rep:
+        description: "Replicate label (tier4, frontier-e2, frontier-e1b; frontier-plant: also the planting seed)"
+        default: "1"
+      from_run:
+        description: "Tier 4: re-summarize the res-* artifacts of this earlier run ID instead of building; frontier-realistic: reuse its ho-panels instead of building"
+        default: ""
+      pathwalk:
+        description: "Tier 4: also call the monolithic graphs with frontier/pathwalk_call.py (experiment E1)"
+        type: boolean
+        default: false
+      panel:
+        description: "frontier-heldout: panel haplotypes, the first N rows of tier4/haps_heldout.tsv (HG00733 is never in it)"
+        default: "40"
+      max_missing:
+        description: "frontier-heldout: drop bubbles with more than this fraction of haplotypes missing (auto = 0.2 if PanGenie accepts missing alleles, else 0)"
+        default: "auto"
+      leave_out:
+        description: "frontier-heldout: also leave these samples out of the panel (comma-separated, e.g. HG00673)"
+        default: ""
+      samples:
+        description: "frontier-realistic: genotype only these held-out people (comma-separated; empty = all of tier4/haps_realistic.tsv)"
+        default: ""
+      reads_from:
+        description: "frontier-realistic: take the recruited reads (re-shard-* artifacts) of this earlier run instead of streaming again"
+        default: ""
+
+env:
+  HELDOUT_LEAVE_OUT: ${{ inputs.leave_out }}   # tier4/sets.py heldout: extra samples kept out of the panel
+
+jobs:
+  run:
+    if: startsWith(inputs.stage, 'tier3')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      HTTPS_PROXY: ""
+      PY: /home/user/work/venv/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paths, Python tools and the pinned PGGB image
+        run: |
+          sudo mkdir -p /home/user/work /root/.ccr && sudo chown -R $USER /home/user
+          ln -s "$GITHUB_WORKSPACE" /home/user/linear-scaling-pangenome-sv
+          sudo cp /etc/ssl/certs/ca-certificates.crt /root/.ccr/ca-bundle.crt && sudo chmod 755 /root /root/.ccr
+          python3 -m venv /home/user/work/venv
+          /home/user/work/venv/bin/pip install -q mappy pysam "truvari==5.5.0" pyyaml
+          mkdir -p /home/user/work/bin && cp pipeline/benchmark/tier3/shims/* /home/user/work/bin/
+          sed -i '1s|.*|#!/home/user/work/venv/bin/python|' /home/user/work/bin/*
+          pip install -q pyyaml
+          docker pull ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - name: Run
+        run: |
+          export PATH=/home/user/work/bin:$PATH
+          T=pipeline/benchmark/tier3
+          case "${{ inputs.stage }}" in
+            tier3-e1e2|tier3-e4)
+              bash $T/setup_inputs.sh
+              bash $T/run_truth.sh
+              if [ "${{ inputs.stage }}" = tier3-e1e2 ]; then REPS=${{ inputs.reps }} bash $T/run_e1e2.sh; else bash $T/run_e4.sh; fi ;;
+            tier3-scaling)
+              bash $T/setup_inputs.sh   # region FASTA and chr21 manifests
+              bash $T/scaling_select.sh
+              bash $T/scaling_rep2.sh fetch && bash $T/scaling_rep2.sh project && bash $T/scaling_rep2.sh build ;;
+          esac
+      - name: Collect results
+        if: always()
+        run: |
+          cd /home/user/work
+          find . \( -name '*.json' -o -name '*.log' -o -name '*.tsv' \) -not -path './venv/*' -not -path '*/_work/*' -size -5M \
+            | tar czf $GITHUB_WORKSPACE/results.tgz -T -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-${{ inputs.stage }}
+          path: results.tgz
+
+  # ---------------------------------------------------------------- Tier 4 (docs/TIER4.md)
+  t4-plan:
+    if: startsWith(inputs.stage, 'tier4')
+    runs-on: ubuntu-latest
+    outputs:
+      plan: ${{ steps.p.outputs.plan }}
+      set: ${{ steps.p.outputs.set }}
+      n: ${{ steps.p.outputs.n }}
+      chroms: ${{ steps.p.outputs.chroms }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          case "${{ inputs.stage }}" in
+            tier4-arm) SET=arm; N=${{ inputs.n }}; CH=chr21;;
+            tier4-cuts) SET=cuts; N=6; CH="chr17 chr22";;   # Tier 5: cuts between paralogs
+            *) SET=hard; N=6; CH="chr17 chr22";;
+          esac
+          echo "set=$SET" >> $GITHUB_OUTPUT; echo "n=$N" >> $GITHUB_OUTPUT; echo "chroms=$CH" >> $GITHUB_OUTPUT
+          echo "plan=$(python3 pipeline/benchmark/tier4/sets.py plan $SET $N)" >> $GITHUB_OUTPUT
+          python3 pipeline/benchmark/tier4/sets.py plan $SET $N | python3 -m json.tool | head -40
+
+  t4-prep:
+    needs: t4-plan
+    if: inputs.from_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.t4-plan.outputs.plan).samples }}
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (pysam, minimap2 2.28)
+        run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+          mkdir -p /home/runner/bin && curl -sSL https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2 \
+            | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
+          echo /home/runner/bin >> $GITHUB_PATH
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh ${{ needs.t4-plan.outputs.chroms }}
+      - run: bash pipeline/benchmark/tier4/prep_sample.sh ${{ needs.t4-plan.outputs.set }} ${{ needs.t4-plan.outputs.n }} ${{ matrix.sample }} $W/prep
+      - uses: actions/upload-artifact@v4
+        with: { name: "prep-${{ matrix.sample }}", path: /home/runner/work4/prep/coords.*.tsv, retention-days: 5 }
+
+  t4-truth:
+    needs: t4-plan
+    if: inputs.from_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh ${{ needs.t4-plan.outputs.chroms }}
+      - run: bash pipeline/benchmark/tier4/truth.sh ${{ join(fromJSON(needs.t4-plan.outputs.plan).regions, ' ') }}
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  t4-build:
+    needs: [t4-plan, t4-prep]
+    name: build ${{ matrix.unit.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        unit: ${{ fromJSON(needs.t4-plan.outputs.plan).units }}
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk for monolithic builds
+        if: matrix.unit.strategy == 'mono'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM _ < <(python3 pipeline/benchmark/tier4/sets.py region ${{ matrix.unit.region }})
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          echo "CHROM=$CHROM" >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { pattern: "prep-*", path: /home/runner/work4/coords, merge-multiple: true }
+      - name: Chunk input
+        run: |
+          mkdir -p $W/in
+          $PY pipeline/benchmark/tier4/chunk_fasta.py $W/coords ${{ matrix.unit.strategy }} ${{ matrix.unit.chunk }} $W/ref/$CHROM.fa \
+            $W/in/${{ matrix.unit.id }}.fa --region ${{ matrix.unit.region }} --chrom $CHROM --prefixes $(python3 pipeline/benchmark/tier4/sets.py prefixes ${{ needs.t4-plan.outputs.set }} ${{ needs.t4-plan.outputs.n }})
+          grep -c '>' $W/in/*.fa; du -h $W/in/*.fa
+      - name: PGGB
+        run: |
+          case "${{ inputs.pggb }}" in p98) P=98 K=47;; p95k79) P=95 K=79;; p98k311) P=98 K=311;; *) P=;; esac
+          if [ -n "$P" ]; then
+            sed -e "s/minimum_identity: 90/minimum_identity: $P/" -e 's/segment_length: 5000/segment_length: 10000/' \
+                -e "s/match_length: 29/match_length: $K/" config/pipeline.yaml > $W/pipeline_alt.yaml
+            grep -q "minimum_identity: $P" $W/pipeline_alt.yaml && grep -q "match_length: $K" $W/pipeline_alt.yaml
+            export PIPELINE_CONFIG=$W/pipeline_alt.yaml
+          fi
+          $PY scripts/run_pggb.py $W/in/${{ matrix.unit.id }}.fa $W/builds/${{ matrix.unit.id }} 4
+          cd $W/builds/${{ matrix.unit.id }} && find . -maxdepth 1 -type f ! -name final.gfa ! -name run_metadata.json ! -name time_v.txt ! -name pggb_run.log -delete
+          cat run_metadata.json
+      - uses: actions/upload-artifact@v4
+        with: { name: "build-${{ matrix.unit.id }}", path: "/home/runner/work4/builds/", retention-days: 5 }
+
+  t4-graph:
+    needs: [t4-plan, t4-build, t4-truth]
+    if: always() && needs.t4-truth.result == 'success'
+    name: graph ${{ matrix.graph.id }} ${{ matrix.bub }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        graph: ${{ fromJSON(needs.t4-plan.outputs.plan).graphs }}
+        bub: [a100k, a10k]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM START _ < <(python3 pipeline/benchmark/tier4/sets.py region ${{ matrix.graph.region }})
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          echo "CHROM=$CHROM" >> $GITHUB_ENV; echo "START=$START" >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { pattern: "build-${{ matrix.graph.id }}.*", path: /home/runner/work4/builds, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        if: matrix.graph.strategy != 'mono' && matrix.bub == 'a100k'
+        continue-on-error: true
+        with: { pattern: "build-${{ matrix.graph.region }}.mono.*", path: /home/runner/work4/mono, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: truth, path: /home/runner/work4 }
+      - name: Stitch and describe
+        run: |
+          mkdir -p $W/res/${{ matrix.graph.id }}
+          MONO=$(ls $W/mono/*/final.gfa 2>/dev/null | head -1 || true)
+          $PY pipeline/benchmark/tier4/graph_eval.py $W/builds ${{ matrix.graph.region }} ${{ matrix.graph.strategy }} $W/g ${MONO:+--mono-gfa $MONO}
+          [ "${{ matrix.bub }}" = a100k ] && cp $W/g/graph.json $W/res/${{ matrix.graph.id }}/ || true
+      - name: Score against truth
+        run: |
+          [ -s $W/g/graph.gfa ] || { echo "no graph"; exit 0; }
+          case ${{ matrix.bub }} in a100k) BUB="-l 0 -a 100000";; a10k) BUB="-l 0 -a 10000";; esac
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ "${{ matrix.graph.region }}" = r17 ] || HAPS="$HAPS HG002#1 HG002#2"   # GIAB v5.0q has no benchmark regions in 17q21.31
+          $PY pipeline/benchmark/tier3/score_vs_truth.py $W/g/graph.gfa $W/res/${{ matrix.graph.id }}/truth_${{ matrix.bub }}.json \
+            --chrom $CHROM --region-start $START --ref $W/ref/$CHROM.fa --truth $W/truth/${{ matrix.graph.region }} \
+            --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
+            --truvari /home/runner/venv/bin/truvari --bub "$BUB"
+          rm -rf $W/res/${{ matrix.graph.id }}/truth_${{ matrix.bub }}_work
+      - name: Path-walk calls and score (E1)
+        if: inputs.pathwalk && matrix.graph.strategy == 'mono' && matrix.bub == 'a100k'
+        run: |
+          [ -s $W/g/graph.gfa ] || { echo "no graph"; exit 0; }
+          $PY -m pip install -q mappy
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ "${{ matrix.graph.region }}" = r17 ] || HAPS="$HAPS HG002#1 HG002#2"
+          R=$W/res/${{ matrix.graph.id }}
+          for m in pathwalk pathwalk_refill; do
+            $PY pipeline/benchmark/frontier/pathwalk_call.py $W/g/graph.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log
+            $PY pipeline/benchmark/tier3/score_vs_truth.py $W/g/graph.gfa $R/truth_$m.json --score-vcf $R/$m.vcf \
+              --chrom $CHROM --region-start $START --ref $W/ref/$CHROM.fa --truth $W/truth/${{ matrix.graph.region }} \
+              --truth-sv $W/truthsv/${{ matrix.graph.region }} --haps $HAPS --segdups $W/truth/segdups.bed \
+              --truvari /home/runner/venv/bin/truvari
+            rm -rf $R/truth_${m}_work
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-${{ matrix.graph.id }}-${{ matrix.bub }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  t4-summary:
+    needs: [t4-plan, t4-graph]
+    if: ${{ !cancelled() && needs.t4-plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "res-*"
+          path: res
+          merge-multiple: true
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Summary
+        run: |
+          OUT=tier4_${{ needs.t4-plan.outputs.set }}_n${{ needs.t4-plan.outputs.n }}_${{ inputs.pggb }}_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/tier4/summarize.py res $OUT --set ${{ needs.t4-plan.outputs.set }} \
+            --n ${{ needs.t4-plan.outputs.n }} --pggb ${{ inputs.pggb }} --rep ${{ inputs.rep }}
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/tier4_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do   # take the branch head each time, so a file another run committed never conflicts
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/tier4_runs && cp $OUT docs/tier4_runs/
+            git add docs/tier4_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Tier 4 run summary: $OUT (run ${{ inputs.from_run || github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "tier4-${{ needs.t4-plan.outputs.set }}-n${{ needs.t4-plan.outputs.n }}-${{ inputs.pggb }}-rep${{ inputs.rep }}", path: "tier4_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier E2 (docs/FRONTIER_E2.md)
+  # HPRC release 2's own PGGB VCFs in segmental-duplication loci, scored against the Tier 4 truth.
+  e2-truth:
+    if: inputs.stage == 'frontier-e2' && inputs.from_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr5 chr7 chr16 chr17 chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22 r17 r5 r16 r7
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: e2-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  e2-score:
+    needs: e2-truth
+    name: e2 ${{ matrix.build }} ${{ matrix.locus }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [p98-k311, p95-k79]
+        locus: [r22, r17, r5, r16, r7]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, L: "${{ matrix.locus }}", B: "${{ matrix.build }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM _ < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          V=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/vcfs/whole-genome
+          case $B in p98-k311) U=$V/20250930_hprc25272.GRCh38.p98-k311.laced.vcf.gz;; p95-k79) U=$V/20250823_hprc25272.GRCh38.p95-k79.laced.vcf.gz;; esac
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ $L = r17 ] || HAPS="$HAPS HG002#1 HG002#2"   # GIAB v5.0q has no benchmark regions in 17q21.31
+          { echo "CHROM=$CHROM"; echo "U=$U"; echo "HAPS=$HAPS"; echo "R=$W/res/$B/$L"; } >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { name: e2-truth, path: /home/runner/work4 }
+      - name: Stream the locus out of the released VCF
+        run: |
+          mkdir -p $R $W/vcf && $PY pipeline/benchmark/frontier/e2.py subset $U $L $W/vcf/$L.vcf && mv $W/vcf/subset.json $R/
+          $PY pipeline/benchmark/frontier/e2.py nocalls $W/vcf/$L.vcf $W/truth/segdups.bed $L $R/nocalls.json --truth $W/truth/$L
+          docker run --rm ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474 vcfwave -h 2>&1 | head -30 || true
+      - name: Score after vcfbub (-a 10000, -a 100000) and with HG002's haplotypes swapped
+        run: |
+          S() { $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_$1.json --vcf --chrom $CHROM --region-start 0 \
+                  --ref $W/ref/$CHROM.fa --truth $3 --truth-sv $4 --haps $5 --segdups $W/truth/segdups.bed \
+                  --truvari /home/runner/venv/bin/truvari --bub "$2"; rm -rf $R/truth_$1_work; }
+          S a10k "-l 0 -a 10000" $W/truth/$L $W/truthsv/$L "$HAPS"
+          S a100k "-l 0 -a 100000" $W/truth/$L $W/truthsv/$L "$HAPS"
+          if [ $L != r17 ]; then   # phase check: HG002#1 calls against GIAB hap 2 and the reverse
+            mkdir -p $W/sw $W/swsv
+            for h in 1 2; do o=$((3 - h))
+              cp $W/truth/${L}_HG002_$o.vcf $W/sw/${L}_HG002_$h.vcf; cp $W/truth/${L}_HG002_$o.bed $W/sw/${L}_HG002_$h.bed
+              cp $W/truthsv/${L}_HG002_$o.bed $W/swsv/${L}_HG002_$h.bed
+            done
+            S a10k_hg002swap "-l 0 -a 10000" $W/sw/$L $W/swsv/$L "HG002#1 HG002#2"
+          fi
+      - name: Score as released (every record, no vcfbub)
+        timeout-minutes: 150
+        continue-on-error: true
+        run: |
+          $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_released.json --vcf --chrom $CHROM --region-start 0 \
+            --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L --haps $HAPS --segdups $W/truth/segdups.bed \
+            --truvari /home/runner/venv/bin/truvari --bub none
+          rm -rf $R/truth_released_work
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-e2-${{ matrix.build }}-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  e2-gfa:   # path revisits over 22q11.2 in the released p98-k311 chr22 graph (Tier 3 path_revisits.py)
+    if: inputs.stage == 'frontier-e2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p res/p98-k311/r22
+          curl -sS -f https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.chr22.gfa.zst \
+            | zstd -dc | python3 pipeline/benchmark/frontier/e2.py revisits r22 res/p98-k311/r22/revisits.json
+      - uses: actions/upload-artifact@v4
+        with: { name: res-e2-gfa, path: res/, retention-days: 30 }
+
+  e2-summary:
+    needs: [e2-score, e2-gfa]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-e2' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "res-e2-*"
+          path: res
+          merge-multiple: true
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4   # with from_run, the graph job of this run
+        continue-on-error: true
+        with: { name: res-e2-gfa, path: res }
+      - name: Summary
+        run: |
+          OUT=frontier_e2_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/e2.py summarize res $OUT
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier E2 run summary: $OUT (run ${{ inputs.from_run || github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-e2-rep${{ inputs.rep }}", path: "frontier_e2_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier E1b (docs/FRONTIER_E1.md)
+  # Path-walk calls (frontier/pathwalk_call.py) on HPRC release 2's released p98-k311 graph: the locus is cut
+  # out of the by-chromosome GFA (frontier/extract_locus.py), called, and scored with E2's truth and scoring.
+  e1b-truth:
+    if: inputs.stage == 'frontier-e1b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr5 chr17 chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22 r17 r5
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: e1b-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  e1b-call:
+    needs: e1b-truth
+    name: e1b ${{ matrix.locus }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        locus: [r22, r17, r5]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, L: "${{ matrix.locus }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: |
+          read -r CHROM START _ < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          bash pipeline/benchmark/tier4/fetch_ref.sh $CHROM
+          HAPS="HG00673#1 HG00673#2 HG00733#1 HG00733#2"
+          [ $L = r17 ] || HAPS="$HAPS HG002#1 HG002#2"   # GIAB v5.0q has no benchmark regions in 17q21.31
+          { echo "CHROM=$CHROM"; echo "HAPS=$HAPS"; echo "R=$W/res/$L"; } >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with: { name: e1b-truth, path: /home/runner/work4 }
+      - name: Cut the locus out of the released p98-k311 chromosome GFA (two streaming passes)
+        run: |
+          mkdir -p $R
+          U=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/gfas/by-chromosome/20251014_hprc25272.p98-k311.$CHROM.gfa.zst
+          $PY pipeline/benchmark/frontier/extract_locus.py $L $U $R/locus.gfa --ref $W/ref/$CHROM.fa
+          ls -l $R/locus.gfa
+      - name: Protein-coding genes in the locus (Ensembl 112)
+        run: |
+          read -r _ START END < <(python3 pipeline/benchmark/tier4/sets.py region $L)
+          curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 https://ftp.ensembl.org/pub/release-112/gtf/homo_sapiens/Homo_sapiens.GRCh38.112.chr.gtf.gz \
+            | zcat | awk -F'\t' -v c=${CHROM#chr} -v s=$START -v e=$END '$1==c && $3=="gene" && $9 ~ /gene_biotype "protein_coding"/ && $4-1 < e && $5 > s {
+                n=$9; sub(/.*gene_name "/, "", n); sub(/".*/, "", n); if (n == $9) { n=$9; sub(/.*gene_id "/, "", n); sub(/".*/, "", n) }
+                print "chr"$1"\t"$4-1"\t"$5"\t"n }' > $W/genes.bed
+          wc -l $W/genes.bed
+      - name: Path-walk calls (plain and --refill-ends) and score
+        run: |
+          for m in pathwalk pathwalk_refill; do
+            $PY pipeline/benchmark/frontier/pathwalk_call.py $R/locus.gfa $R/$m.vcf $([ $m = pathwalk ] || echo --refill-ends) 2> $R/$m.log \
+              || { cat $R/$m.log; exit 1; }
+            grep -v '^\s' $R/$m.log | tail -12
+            $PY pipeline/benchmark/tier3/score_vs_truth.py $R/locus.gfa $R/truth_$m.json --score-vcf $R/$m.vcf \
+              --chrom $CHROM --region-start 0 --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L \
+              --haps $HAPS --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
+            $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_${m}_work $R/genes_$m.json
+            rm -rf $R/truth_${m}_work
+          done
+      - name: The released p98-k311 VCF, scored as E2 (vcfbub -l 0 -a 10000), for per-gene counts
+        run: |
+          U=https://s3-us-west-2.amazonaws.com/human-pangenomics/pangenomes/freeze/release2/pggb/vcfs/whole-genome/20250930_hprc25272.GRCh38.p98-k311.laced.vcf.gz
+          mkdir -p $W/vcf && $PY pipeline/benchmark/frontier/e2.py subset $U $L $W/vcf/$L.vcf
+          $PY pipeline/benchmark/tier3/score_vs_truth.py $W/vcf/$L.vcf $R/truth_released_a10k.json --vcf --chrom $CHROM --region-start 0 \
+            --ref $W/ref/$CHROM.fa --truth $W/truth/$L --truth-sv $W/truthsv/$L --haps $HAPS --segdups $W/truth/segdups.bed \
+            --truvari /home/runner/venv/bin/truvari --bub "-l 0 -a 10000"
+          $PY pipeline/benchmark/frontier/extract_locus.py genes $W/genes.bed $W/truth/segdups.bed $R/truth_released_a10k_work $R/genes_released_a10k.json
+          rm -rf $R/truth_released_a10k_work
+          if [ $L = r5 ]; then   # SMN1/SMN2 c.840C>T per haplotype: assembly copies, truth, each call set
+            $PY pipeline/benchmark/frontier/extract_locus.py c840 $R/locus.gfa $W/truth/$L $R/c840.json \
+              pathwalk=$R/pathwalk.vcf pathwalk_refill=$R/pathwalk_refill.vcf released=$W/vcf/$L.vcf
+          fi
+          rm -f $R/locus.gfa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-e1b-${{ matrix.locus }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  e1b-summary:
+    needs: e1b-call
+    if: ${{ !cancelled() && inputs.stage == 'frontier-e1b' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "res-e1b-*", path: res, merge-multiple: true }
+      - name: Summary (released-VCF numbers from docs/frontier_runs/frontier_e2_rep1.json alongside)
+        run: |
+          OUT=frontier_e1b_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/extract_locus.py summarize res docs/frontier_runs/frontier_e2_rep1.json $OUT
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier E1b run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-e1b-rep${{ inputs.rep }}", path: "frontier_e1b_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier validation (docs/FRONTIER_VALIDATION.md)
+  # Planted variants: ~500 synthetic SNVs, indels and SVs written into known paralog copies of the six Tier 4
+  # 22q11.2 haplotypes (frontier/plant.py, truth set by construction), monolithic PGGB at Tier 4's p98, then
+  # vg deconstruct (vcfbub -l 0 -a 10000, vcfwave) and path-walk, each scored on the planted variants only.
+  plant:
+    if: inputs.stage == 'frontier-plant'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: write
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, tools (pysam, mappy, minimap2 2.28) and the pinned PGGB image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy
+          mkdir -p /home/runner/bin && curl -sSL https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2 \
+            | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
+          echo /home/runner/bin >> $GITHUB_PATH
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr17 chr22   # prep_sample.sh also aligns the 17q21.31 rows of haps_hard.tsv
+      - name: The six 22q11.2 haplotypes, as the tier4-hard monolithic input
+        run: |
+          for s in HG00673 HG00733 HG002; do bash pipeline/benchmark/tier4/prep_sample.sh hard 6 $s $W/prep; done
+          mkdir -p $W/in && $PY pipeline/benchmark/tier4/chunk_fasta.py $W/prep mono chunk_0001 $W/ref/chr22.fa $W/in/r22.fa \
+            --region r22 --chrom chr22 --prefixes $(python3 pipeline/benchmark/tier4/sets.py prefixes hard 6)
+          grep '>' $W/in/r22.fa
+      - name: Plant ~500 variants in segmental-duplication copies
+        run: |
+          mkdir -p $R && $PY pipeline/benchmark/frontier/plant.py plant $W/in/r22.fa $W/ref/segdups.bed $W/in/r22.planted.fa $R/planted.tsv \
+            --seed ${{ inputs.rep }}
+      - name: PGGB, monolithic, -p 98 -s 10000 -k 47 (Tier 4 p98)
+        run: |
+          sed -e "s/minimum_identity: 90/minimum_identity: 98/" -e 's/segment_length: 5000/segment_length: 10000/' \
+              -e "s/match_length: 29/match_length: 47/" config/pipeline.yaml > $W/pipeline_alt.yaml
+          grep -q "minimum_identity: 98" $W/pipeline_alt.yaml && grep -q "match_length: 47" $W/pipeline_alt.yaml
+          PIPELINE_CONFIG=$W/pipeline_alt.yaml $PY scripts/run_pggb.py $W/in/r22.planted.fa $W/build 4
+          cp $W/build/run_metadata.json $R/
+      - name: Call with vg deconstruct and with path-walk; score each on the planted variants
+        run: |
+          START=$(head -1 $W/in/r22.fa | sed 's/.*://; s/-.*//')
+          $PY -c "import sys; sys.path.insert(0, 'pipeline/benchmark/tier3'); from score_vs_truth import graph_vcf
+          graph_vcf('$W/build/final.gfa', '$R/deconstruct_a10k.vcf', 'chr22', $START, '$W/ref/chr22.fa', '-l 0 -a 10000')"
+          $PY pipeline/benchmark/frontier/pathwalk_call.py $W/build/final.gfa $R/pathwalk.vcf 2> $R/pathwalk.log || { cat $R/pathwalk.log; exit 1; }
+          tail -8 $R/pathwalk.log
+          $PY pipeline/benchmark/frontier/plant.py score $R/planted.tsv $R/score.json \
+            vg_deconstruct_a10k=$R/deconstruct_a10k.vcf pathwalk=$R/pathwalk.vcf
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          OUT=frontier_plant_rep${{ inputs.rep }}.json
+          python3 -c "import json; d = json.load(open('$R/score.json')); d.update(run=${{ github.run_id }}, seed=${{ inputs.rep }},
+          graph='22q11.2 monolithic, pggb -p 98 -s 10000 -k 47', pggb=json.load(open('$R/run_metadata.json'))); json.dump(d, open('$OUT', 'w'), indent=1)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier planted-variant run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "frontier-plant-rep${{ inputs.rep }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  # ---------------------------------------------------------------- Frontier held-out (docs/FRONTIER_HELDOUT.md)
+  # Leave-one-out genotyping in 22q11.2: monolithic PGGB (Tier 4 p98) from the first `panel` haplotypes of
+  # tier4/haps_heldout.tsv (20 release 2 samples, no HG00733), two PanGenie panels from that graph (vg deconstruct +
+  # vcfbub -l 0 -a 10000 + vcfwave, and path-walk; both merged into bubbles by frontier/heldout.py), HG00733's
+  # 1000 Genomes 30x Illumina reads genotyped with each and scored against its assembly truth. HG00673, which is in
+  # the graph, goes through the same steps as a control.
+  ho-plan:
+    if: inputs.stage == 'frontier-heldout' || (inputs.stage == 'frontier-realistic' && inputs.from_run == '')
+    runs-on: ubuntu-latest
+    outputs:
+      samples: ${{ steps.p.outputs.samples }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 pipeline/benchmark/tier4/sets.py plan heldout ${{ inputs.panel }} > plan.json
+          echo "samples=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["samples"]))')" >> $GITHUB_OUTPUT
+          python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }}
+
+  ho-pangenie:   # PanGenie biocontainer 4.2.1 (the one active quay.io tag on 2026-11-29), resolved to its digest; toy panel with and without '.'
+    # -e (jellyfish hash) is set everywhere: the default 3e9 asks for 17 GB.
+    if: inputs.stage == 'frontier-heldout' || inputs.stage == 'frontier-realistic'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.r.outputs.image }}
+      missing_ok: ${{ steps.t.outputs.missing_ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          TAG=4.2.1--h077b44d_0
+          D=$(curl -sS -f "https://quay.io/api/v1/repository/biocontainers/pangenie/tag/?specificTag=$TAG" | python3 -c "import json, sys; print(json.load(sys.stdin)['tags'][0]['manifest_digest'])")
+          echo "image=quay.io/biocontainers/pangenie:$TAG@$D" | tee -a $GITHUB_OUTPUT
+      - id: t
+        run: |
+          IMG="${{ steps.r.outputs.image }}"; docker pull -q "$IMG"
+          python3 pipeline/benchmark/frontier/heldout.py toy $PWD/toy
+          P() { docker run --rm -v $PWD/toy:$PWD/toy -w $PWD/toy "$IMG" "$@"; }
+          P PanGenie-index -h 2>&1 | head -40 || true; P PanGenie -h 2>&1 | head -60 || true
+          if P PanGenie-index -v panel_nomissing.vcf -r ref.fa -t 2 -e 10000000 -o idx0 && P PanGenie -f idx0 -i reads.fq -s S -j 2 -t 1 -e 10000000 -o g0; then
+            ls toy; grep -v '^##' toy/g0*genotyping*.vcf
+          else echo "toy panel without missing alleles failed: the real panels still run, with no missing alleles"; fi
+          if P PanGenie-index -v panel.vcf -r ref.fa -t 2 -e 10000000 -o idx1 && P PanGenie -f idx1 -i reads.fq -s S -j 2 -t 1 -e 10000000 -o g1; then
+            grep -v '^##' toy/g1*genotyping*.vcf; echo "missing_ok=1" >> $GITHUB_OUTPUT
+          else echo "missing_ok=0" >> $GITHUB_OUTPUT; fi
+      - name: "frontier-realistic: does PanGenie-index flag k-mers that also occur on another chromosome of the reference?"
+        if: inputs.stage == 'frontier-realistic'
+        run: |
+          IMG="${{ steps.r.outputs.image }}"; F=pipeline/benchmark/frontier
+          python3 $F/realistic.py toy $PWD/toym
+          P() { docker run --rm -v $PWD/toym:$PWD/toym -w $PWD/toym "$IMG" "$@"; }
+          for r in ref ref_multi; do
+            P PanGenie-index -v panel_nomissing.vcf -r $r.fa -t 2 -e 10000000 -o i_$r && P PanGenie -f i_$r -i reads.fq -s S -j 2 -t 1 -e 10000000 -o g_$r
+            grep -v '^##' toym/g_${r}*genotyping*.vcf
+          done
+          mkdir -p res && python3 $F/realistic.py toy-check toym/g_ref_genotyping.vcf toym/g_ref_multi_genotyping.vcf res/toy_multichrom.json
+      - uses: actions/upload-artifact@v4
+        if: inputs.stage == 'frontier-realistic'
+        with: { name: re-res-toy, path: res/, retention-days: 30 }
+
+  ho-prep:
+    needs: ho-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.ho-plan.outputs.samples) }}
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (pysam, minimap2 2.28)
+        run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+          mkdir -p /home/runner/bin && curl -sSL https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2 \
+            | tar -jx -C /home/runner/bin --strip-components 1 minimap2-2.28_x64-linux/minimap2
+          echo /home/runner/bin >> $GITHUB_PATH
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: bash pipeline/benchmark/tier4/prep_sample.sh heldout ${{ inputs.panel }} ${{ matrix.sample }} $W/prep
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-prep-${{ matrix.sample }}", path: /home/runner/work4/prep/coords.*.tsv, retention-days: 5 }
+
+  ho-truth:
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: bash pipeline/benchmark/tier4/truth.sh r22
+      - run: cd $W && wc -l truth/*.vcf && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: ho-truth, path: "/home/runner/work4/truth*/", retention-days: 5 }
+
+  ho-reads:   # 1000 Genomes 30x (NYGC, GRCh38 with alts): chr22:18-22 Mb, every chr22 alt contig, and the unplaced unmapped reads.
+    # HG002 (not in 1000 Genomes): GIAB's NHGRI HiSeq 2x148 novoalign BAM (GRCh38 without alts), subsampled to the 1000 Genomes samples' region read count
+    # by read name, same region and unmapped reads; it is scored against GIAB Q100 v5.0q, a truth set independent of our pipeline.
+    if: inputs.stage == 'frontier-heldout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [HG00733, HG00673, HG002]
+    env: { W: /home/runner/work4, S: "${{ matrix.sample }}" }
+    steps:
+      - name: Free disk, samtools (Ubuntu package), the NYGC GRCh38 reference the CRAMs were written against
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          bash pipeline/benchmark/apt_install.sh samtools && samtools --version | head -2 || exit 1
+          mkdir -p $W/nygc $W/reads && cd $W/nygc
+          B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
+          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
+            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
+      - name: Extract reads (primary alignments, no duplicates or QC failures)
+        run: |
+          SUB=""
+          case $S in
+            HG00733) ERR=ERR3988823;; HG00673) ERR=ERR3988814;;   # 1000G_698_related_high_coverage.sequence.index
+            HG002) SUB="-s 42.72";;   # 0.45 gave 561,095 region reads (run 46365370981); 0.72 matches the ~900,000 of the 1000G samples
+          esac
+          if [ $S = HG002 ]; then
+            C=https://ftp.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.60x.1.bam
+          else
+            C=https://1000genomes.s3.amazonaws.com/1000G_2504_high_coverage/additional_698_related/data/$ERR/$S.final.cram
+          fi
+          REF=$W/nygc/GRCh38_full_analysis_set_plus_decoy_hla.fa; cd $W/reads
+          ALTS=$(samtools view -H $C | awk -F'\t' '$1=="@SQ" { sub("SN:", "", $2); if ($2 ~ /^chr22_.*_alt$/) print $2 }' | tr '\n' ' ')
+          echo "alts: $ALTS"
+          samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C chr22:18000001-22000000 $ALTS | samtools fastq -F 0x900 - > region.fq 2> region.log
+          UNM=1
+          # HG002: the GIAB file's unplaced bin held 55.6 million reads (about 2.7x of the genome, against ~100,000 in
+          # the 1000G CRAMs), which inflates k-mer counts shared with other loci; region reads only (run 46382662330)
+          if [ $S = HG002 ]; then UNM=0; touch unmapped.fq; else
+          timeout 120m bash -c "set -o pipefail; samtools view -@ 3 -T $REF -u -F 0xF00 $SUB $C '*' | samtools fastq -F 0x900 - > unmapped.fq 2> unmapped.log" \
+            || { UNM=0; rm -f unmapped.fq; touch unmapped.fq; }
+          fi
+          python3 -c "import json, sys; n = lambda f: sum(1 for _ in open(f)) // 4
+          json.dump({'cram': '$C', 'subsample': '$SUB', 'samtools': '$(samtools --version | head -1)', 'regions': ['chr22:18000001-22000000'] + '$ALTS'.split(),
+                     'flags_excluded': '0xF00 (secondary, QC fail, duplicate, supplementary)', 'reads_region_and_alts': n('region.fq'),
+                     'unmapped_unplaced_included': bool($UNM), 'reads_unmapped_unplaced': n('unmapped.fq')}, open('reads_$S.json', 'w'), indent=1)"
+          cat reads_$S.json
+          cat region.fq unmapped.fq | gzip -1 > reads.fq.gz && rm region.fq unmapped.fq && ls -l
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-reads-${{ matrix.sample }}", path: /home/runner/work4/reads/reads.fq.gz, retention-days: 5, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "ho-res-reads-${{ matrix.sample }}", path: "/home/runner/work4/reads/reads_*.json", retention-days: 30 }
+
+  ho-build:
+    needs: [ho-plan, ho-prep, ho-pangenie]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, tools (pysam, mappy) and the pinned PGGB image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam pyyaml mappy
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - uses: actions/download-artifact@v4
+        with: { pattern: "ho-prep-*", path: /home/runner/work4/coords, merge-multiple: true }
+      - name: Monolithic input (GRCh38 plus the panel haplotypes)
+        run: |
+          mkdir -p $W/in $R && $PY pipeline/benchmark/tier4/chunk_fasta.py $W/coords mono chunk_0001 $W/ref/chr22.fa $W/in/r22.fa \
+            --region r22 --chrom chr22 --prefixes $(python3 pipeline/benchmark/tier4/sets.py prefixes heldout ${{ inputs.panel }})
+          grep '>' $W/in/r22.fa; du -h $W/in/r22.fa
+      - name: PGGB, monolithic, -p 98 -s 10000 -k 47 (Tier 4 p98)
+        run: |
+          sed -e "s/minimum_identity: 90/minimum_identity: 98/" -e 's/segment_length: 5000/segment_length: 10000/' \
+              -e "s/match_length: 29/match_length: 47/" config/pipeline.yaml > $W/pipeline_alt.yaml
+          grep -q "minimum_identity: 98" $W/pipeline_alt.yaml && grep -q "match_length: 47" $W/pipeline_alt.yaml
+          PIPELINE_CONFIG=$W/pipeline_alt.yaml $PY scripts/run_pggb.py $W/in/r22.fa $W/build 4
+          cp $W/build/run_metadata.json $R/pggb.json
+      - name: Panels from the one graph (vg deconstruct + vcfbub -l 0 -a 10000 + vcfwave; path-walk), merged into bubbles
+        run: |
+          START=$(head -1 $W/in/r22.fa | sed 's/.*://; s/-.*//')
+          $PY -c "import sys; sys.path.insert(0, 'pipeline/benchmark/tier3'); from score_vs_truth import graph_vcf
+          graph_vcf('$W/build/final.gfa', '$R/deconstruct.vcf', 'chr22', $START, '$W/ref/chr22.fa', '-l 0 -a 10000')"
+          $PY pipeline/benchmark/frontier/pathwalk_call.py $W/build/final.gfa $R/pathwalk.vcf 2> $R/pathwalk.log || { cat $R/pathwalk.log; exit 1; }
+          tail -4 $R/pathwalk.log
+          MM=$([ "${{ needs.ho-pangenie.outputs.missing_ok }}" = 1 ] && echo 0.2 || echo 0)
+          [ "${{ inputs.max_missing }}" = auto ] || MM=${{ inputs.max_missing }}
+          [ "${{ inputs.stage }}" = frontier-realistic ] && MM=1   # docs/FRONTIER_REALISTIC.md: max_missing 1
+          for p in deconstruct pathwalk; do
+            $PY pipeline/benchmark/frontier/heldout.py bubbles $R/$p.vcf $W/ref/chr22.fa $R/$p.bubbles.vcf $R/$p.alleles.tsv \
+              --max-missing $MM --json $R/panel_$p.json
+          done
+          ls -l $R
+      - uses: actions/upload-artifact@v4
+        with: { name: ho-panels, path: /home/runner/work4/res/, retention-days: 30 }
+
+  ho-genotype:
+    needs: [ho-pangenie, ho-build, ho-reads, ho-truth]
+    name: genotype ${{ matrix.sample }} ${{ matrix.panel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [HG00733, HG00673, HG002]
+        panel: [deconstruct, pathwalk]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res, S: "${{ matrix.sample }}", P: "${{ matrix.panel }}",
+           IMG: "${{ needs.ho-pangenie.outputs.image }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam "truvari==5.5.0"
+          docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+          docker pull -q "$IMG"
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - uses: actions/download-artifact@v4
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        with: { name: "ho-reads-${{ matrix.sample }}", path: /home/runner/work4/reads }
+      - uses: actions/download-artifact@v4
+        with: { name: ho-truth, path: /home/runner/work4 }
+      - name: PanGenie (index the panel, genotype the reads)
+        run: |
+          mkdir -p $W/idx $W/geno $R && gunzip $W/reads/reads.fq.gz
+          D() { docker run --rm -v $W:$W "$IMG" "$@"; }
+          D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/ref/chr22.fa -t 4 -e 400000000 -o $W/idx/$P 2> $W/geno/index.log || { tail -40 $W/geno/index.log; exit 1; }
+          D PanGenie -f $W/idx/$P -i $W/reads/reads.fq -s $S -j 4 -t 1 -e 400000000 -o $W/geno/${S}_$P 2> $W/geno/geno.log || { tail -40 $W/geno/geno.log; exit 1; }
+          tail -25 $W/geno/geno.log; ls $W/geno; G=$(ls $W/geno/${S}_${P}*genotyping*.vcf | head -1); echo "G=$G" >> $GITHUB_ENV; grep -vc '^#' $G
+      - name: Back to the panel's own calls; score against the assembly truth
+        run: |
+          $PY pipeline/benchmark/frontier/heldout.py primitives $G $W/panels/$P.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
+          $PY pipeline/benchmark/frontier/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$P.alleles.tsv $R/score_${S}_$P.json \
+            --sample $S --truth $W/truth/r22 --truth-sv $W/truthsv/r22 --ref $W/ref/chr22.fa --chrom chr22 \
+            --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
+          rm -rf $R/score_${S}_${P}_work; cp $G $R/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ho-res-${{ matrix.sample }}-${{ matrix.panel }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  ho-summary:
+    needs: [ho-pangenie, ho-genotype]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-heldout' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "ho-res-*", path: res, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: ho-panels, path: res/panels }
+      - name: Summary
+        run: |
+          OUT=frontier_heldout_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/heldout.py summarize res $OUT --set run ${{ github.run_id }} \
+            --set panel_haplotypes ${{ inputs.panel }} --set leave_out "${{ inputs.leave_out }}" --set max_missing_input "${{ inputs.max_missing }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set pangenie_missing_alleles_ok "${{ needs.ho-pangenie.outputs.missing_ok }}" \
+            --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes"
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier held-out run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-heldout-rep${{ inputs.rep }}", path: "frontier_heldout_*.json", retention-days: 90 }
+
+  # ---------------------------------------------------------------- Frontier realistic held-out (docs/FRONTIER_REALISTIC.md)
+  # Pre-registered test. The graph and panels are ho-plan/ho-prep/ho-build's (all 20 samples of tier4/haps_heldout.tsv,
+  # max_missing 1), or the ho-panels artifact of `from_run`. Held-out people: tier4/haps_realistic.tsv (10 HPRC release 2
+  # samples with 1000 Genomes 30x CRAMs, plus HG002). Per panel one PanGenie index against full GRCh38 (no alts, decoys or
+  # HLA) or, if that does not fit, chr22 plus the genomicSuperDups partners of 22q11.2. Reads: every primary read of the
+  # whole-genome file, in 8 shards per person (one full stream did not fit the 6-hour job limit), kept if it shares a
+  # 31-mer with the region, its flanks or a panel allele that is not repeated more than 10 times elsewhere in GRCh38
+  # (re-kmers). re-merge runs PanGenie once per panel on the person's recruited reads, truvari as before and rtg vcfeval.
+  re-plan:
+    if: inputs.stage == 'frontier-realistic'
+    runs-on: ubuntu-latest
+    outputs:
+      samples: ${{ steps.p.outputs.samples }}
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "samples=$(python3 pipeline/benchmark/frontier/realistic.py samples --only '${{ inputs.samples }}')" | tee -a $GITHUB_OUTPUT
+          echo "shards=[1, 2, 3, 4, 5, 6, 7, 8]" | tee -a $GITHUB_OUTPUT
+
+  re-truth:   # assembly truths from the winnowmap BAMs (tier3/truth_calls.py) for the HPRC people, GIAB Q100 v5.0q for HG002
+    if: inputs.stage == 'frontier-realistic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22
+      - run: TRUTH_SAMPLES="$(python3 pipeline/benchmark/frontier/realistic.py truth-samples)" bash pipeline/benchmark/tier4/truth.sh r22
+      - run: cd $W && wc -l truth/*.vcf && cat truth/*.bed | awk '{n += $3 - $2} END {print n, "callable bp over all haplotypes"}' && cp ref/segdups.bed truth/
+      - uses: actions/upload-artifact@v4
+        with: { name: re-truth, path: "/home/runner/work4/truth*/", retention-days: 30 }
+
+  re-index:
+    needs: [ho-pangenie, ho-build, re-kmers]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && needs.ho-pangenie.result == 'success' && needs.re-kmers.result == 'success' }}
+    name: index ${{ matrix.panel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { actions: read, contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [deconstruct, pathwalk]
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, P: "${{ matrix.panel }}", IMG: "${{ needs.ho-pangenie.outputs.image }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, samtools, PanGenie image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          bash pipeline/benchmark/apt_install.sh samtools && python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam || exit 1
+          docker pull -q "$IMG"
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run == ''
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run != ''
+        with: { name: ho-panels, path: /home/runner/work4/panels, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - name: PanGenie-index (full GRCh38 first; chr22 + genomicSuperDups partners of 22q11.2 if that fails)
+        run: |
+          mkdir -p $W/idx $W/res; D() { docker run --rm -v $W:$W "$IMG" "$@"; }
+          ( while sleep 20; do free -m | awk '/^Mem/ {print $3}'; done ) > $W/mem.log & M=$!
+          T0=$(date +%s); REFNAME="GRCh38 primary (chr1-22, X, Y, M, EBV, unlocalized, unplaced)"; E=3000000000; NOTE=""
+          if ! timeout 100m bash -c "docker run --rm -v $W:$W $IMG PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/genome.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log"; then
+            NOTE="full GRCh38 failed after $(( $(date +%s) - T0 )) s: $(tail -2 $W/res/index_$P.log | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)"; echo "$NOTE"
+            rm -f $W/idx/$P*; T0=$(date +%s); E=400000000
+            cat $W/ref/chr22.fa $W/partners.fa > $W/small.fa
+            REFNAME="chr22 + $(grep -c '>' $W/partners.fa) genomicSuperDups partner intervals of chr22:18.6-21.5 Mb ($(awk '{n += $3 - $2} END {print n}' $W/partners.bed) bp)"
+            D PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/small.fa -t 4 -e $E -o $W/idx/$P 2> $W/res/index_$P.log || { tail -30 $W/res/index_$P.log; exit 1; }
+          fi
+          T1=$(date +%s); kill $M; tail -6 $W/res/index_$P.log; du -sh $W/idx
+          export REFNAME E NOTE WALL=$((T1 - T0))
+          python3 -c "import json, os; e = os.environ; json.dump({'reference': e['REFNAME'], 'jellyfish_hash': int(e['E']), 'wall_seconds': int(e['WALL']),
+            'full_grch38_attempt': e['NOTE'] or 'succeeded', 'host_mem_peak_mb': max(map(int, open(e['W'] + '/mem.log').read().split() or [0])),
+            'image': e['IMG']}, open(e['W'] + '/res/index_' + e['P'] + '.json', 'w'), indent=1)"
+          cat $W/res/index_$P.json
+      - uses: actions/download-artifact@v4
+        with: { name: re-elsewhere, path: /home/runner/work4 }
+      - name: "POST HOC index arm (chosen after the smoke run): the fallback reference plus every panel k-mer seen elsewhere in GRCh38"
+        run: |
+          cat $W/ref/chr22.fa $W/partners.fa $W/elsewhere.fa > $W/posthoc.fa; grep -c '>' $W/elsewhere.fa
+          docker run --rm -v $W:$W "$IMG" PanGenie-index -v $W/panels/$P.bubbles.vcf -r $W/posthoc.fa -t 4 -e 400000000 -o $W/idx/$P-posthoc \
+            2> $W/res/index_$P-posthoc.log || { tail -30 $W/res/index_$P-posthoc.log; exit 1; }
+          tail -4 $W/res/index_$P-posthoc.log; du -sh $W/idx
+      - uses: actions/upload-artifact@v4
+        with: { name: "re-index-${{ matrix.panel }}", path: /home/runner/work4/idx/, retention-days: 5, compression-level: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "re-res-index-${{ matrix.panel }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  re-kmers:   # the recruiting k-mers: region + 100 kb flanks + panel alleles, minus those seen > 10 times in GRCh38 outside region + SD partners
+    needs: [ho-build]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' && (needs.ho-build.result == 'success' || inputs.from_run != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { actions: read, contents: read }
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, samtools, jellyfish (Ubuntu packages)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          bash pipeline/benchmark/apt_install.sh samtools jellyfish && jellyfish --version || exit 1
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run == ''
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run != ''
+        with: { name: ho-panels, path: /home/runner/work4/panels, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - name: Count the candidate k-mers in GRCh38 and in region + partners; keep those seen <= 10 times elsewhere
+        run: |
+          F=pipeline/benchmark/frontier; mkdir -p $W/res $W/kmers; cd $W
+          python3 $GITHUB_WORKSPACE/$F/realistic.py candidates ref/chr22.fa cand.fa panels/deconstruct.bubbles.vcf panels/pathwalk.bubbles.vcf
+          { samtools faidx ref/chr22.fa chr22:18500001-21600000; cat partners.fa; } > inside.fa
+          for x in genome inside; do
+            /usr/bin/time -v jellyfish count -m 31 -C -s 20M -t 4 --if cand.fa -o $x.jf $x.fa 2> $x.time; grep -E "Maximum resident|Elapsed" $x.time
+            jellyfish dump -c -t $x.jf > $x.tsv; wc -l $x.tsv
+          done
+          mkdir -p elsewhere   # POST HOC index arm: every candidate k-mer seen at least once outside region + partners
+          python3 $GITHUB_WORKSPACE/$F/realistic.py kmer-filter cand.fa genome.tsv inside.tsv kmers/kmers.fa res/kmers.json --max-outside 10 \
+            --elsewhere elsewhere/elsewhere.fa
+          grep -c '>' kmers/kmers.fa; du -h kmers/kmers.fa elsewhere/elsewhere.fa
+      - uses: actions/upload-artifact@v4
+        with: { name: re-kmers, path: /home/runner/work4/kmers/, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: re-elsewhere, path: /home/runner/work4/elsewhere/, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: re-res-kmers, path: /home/runner/work4/res/, retention-days: 30 }
+
+  re-shard:
+    needs: [re-plan, re-kmers]
+    if: ${{ !cancelled() && needs.re-kmers.result == 'success' && inputs.reads_from == '' }}
+    name: reads ${{ matrix.sample }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.re-plan.outputs.samples) }}
+        shard: ${{ fromJSON(needs.re-plan.outputs.shards) }}
+    env: { W: /home/runner/work4, S: "${{ matrix.sample }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          bash pipeline/benchmark/apt_install.sh samtools bbmap pv && samtools --version | head -1 || exit 1
+      - uses: actions/download-artifact@v4
+        with: { name: re-kmers, path: /home/runner/work4 }
+      - name: NYGC GRCh38 reference the CRAMs were written against
+        if: matrix.sample != 'HG002'
+        run: |
+          mkdir -p $W/nygc && cd $W/nygc; B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
+          for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
+            curl -sS -f --retry 6 --retry-all-errors --retry-delay 10 -o $f $B/$f; done
+      - run: bash pipeline/benchmark/frontier/realistic_shard.sh $S 8 ${{ matrix.shard }} $W/out
+      - uses: actions/upload-artifact@v4
+        with: { name: "re-shard-${{ matrix.sample }}-${{ matrix.shard }}", path: "/home/runner/work4/out/shard_*", retention-days: 5, compression-level: 0 }
+
+  re-merge:
+    needs: [ho-pangenie, re-plan, re-truth, re-index, re-shard]
+    if: ${{ !cancelled() && needs.re-index.result == 'success' && needs.re-truth.result == 'success' }}
+    name: genotype ${{ matrix.sample }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions: { actions: read, contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJSON(needs.re-plan.outputs.samples) }}
+    env: { W: /home/runner/work4, PY: /home/runner/venv/bin/python, R: /home/runner/work4/res, S: "${{ matrix.sample }}",
+           IMG: "${{ needs.ho-pangenie.outputs.image }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: pysam, truvari, RTG Tools 3.12.1, PanGenie and PGGB (bcftools) images
+        run: |
+          python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam "truvari==5.5.0"
+          curl -sSL -o rtg.zip https://github.com/RealTimeGenomics/rtg-tools/releases/download/3.12.1/rtg-tools-3.12.1-linux-x64.zip
+          unzip -q rtg.zip -d /home/runner && mv /home/runner/rtg-tools-3.12.1 /home/runner/rtg && printf 'RTG_TALKBACK=false\nRTG_USAGE=false\n' >> /home/runner/rtg/rtg.cfg
+          docker pull -q "$IMG"; docker pull -q ghcr.io/pangenome/pggb@sha256:44f3563c5c3e2032c293fe309eed178b754021b07963ca4857e4ae5efda86474
+      - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && /home/runner/rtg/rtg format -o $W/sdf $W/ref/chr22.fa
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run == ''
+        with: { name: ho-panels, path: /home/runner/work4/panels }
+      - uses: actions/download-artifact@v4
+        if: inputs.from_run != ''
+        with: { name: ho-panels, path: /home/runner/work4/panels, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "re-index-*", path: /home/runner/work4/idx, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: re-truth, path: /home/runner/work4 }
+      - uses: actions/download-artifact@v4
+        if: inputs.reads_from == ''
+        with: { pattern: "re-shard-${{ matrix.sample }}-*", path: /home/runner/work4/shards, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        if: inputs.reads_from != ''
+        with: { pattern: "re-shard-${{ matrix.sample }}-*", path: /home/runner/work4/shards, merge-multiple: true, run-id: "${{ inputs.reads_from }}", github-token: "${{ github.token }}" }
+      - name: All 8 shards present; merge them; PanGenie once per panel and index (pre-registered, then the POST HOC arm)
+        run: |
+          mkdir -p $R $W/geno; ls -l $W/shards; [ $(ls $W/shards/shard_${S}_*.json | wc -l) = 8 ] || { echo "missing shards"; exit 1; }
+          python3 pipeline/benchmark/frontier/realistic.py reads-merge $S $R/reads_$S.json $W/shards/shard_${S}_*.json
+          zcat $W/shards/shard_${S}_*.fq.gz > $W/reads.fq; echo "$(( $(wc -l < $W/reads.fq) / 4 )) recruited reads"
+          for P in deconstruct pathwalk deconstruct-posthoc pathwalk-posthoc; do
+            docker run --rm -v $W:$W "$IMG" PanGenie -f $W/idx/$P -i $W/reads.fq -s $S -j 4 -t 4 -e 400000000 -o $W/geno/${S}_$P 2> $W/geno/geno_$P.log \
+              || { tail -30 $W/geno/geno_$P.log; exit 1; }
+            tail -4 $W/geno/geno_$P.log
+          done
+          for f in $W/geno/${S}_*genotyping*.vcf; do gzip -c $f > $R/$(basename $f).gz; done
+      - name: Back to the panels' own calls; truvari (as frontier-heldout) and rtg vcfeval (genotype match) against the truth
+        run: |
+          F=pipeline/benchmark/frontier
+          for P in deconstruct pathwalk deconstruct-posthoc pathwalk-posthoc; do
+            G=$(ls $W/geno/${S}_${P}_genotyping*.vcf | head -1); grep -vc '^#' $G; B=${P%-posthoc}
+            $PY $F/heldout.py primitives $G $W/panels/$B.alleles.tsv $R/calls_${S}_$P.vcf --json $R/prim_${S}_$P.json
+            $PY $F/heldout.py score $R/calls_${S}_$P.vcf $W/panels/$B.alleles.tsv $R/score_${S}_$P.json \
+              --sample $S --truth $W/truth/r22 --truth-sv $W/truthsv/r22 --ref $W/ref/chr22.fa --chrom chr22 \
+              --segdups $W/truth/segdups.bed --truvari /home/runner/venv/bin/truvari
+            $PY $F/realistic.py vcfeval $R/calls_${S}_$P.vcf $R/vcfeval_${S}_$P.json --sample $S --truth $W/truth/r22 \
+              --segdups $W/truth/segdups.bed --chrom chr22 --ref $W/ref/chr22.fa --sdf $W/sdf --rtg /home/runner/rtg/rtg
+            rm -rf $R/score_${S}_${P}_work $R/vcfeval_${S}_${P}_work
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "re-res-${{ matrix.sample }}", path: /home/runner/work4/res/, retention-days: 30 }
+
+  re-summary:
+    needs: [ho-pangenie, re-index, re-kmers, re-merge]
+    if: ${{ !cancelled() && inputs.stage == 'frontier-realistic' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "re-res-*", path: res, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: ho-panels, path: res/panels, run-id: "${{ inputs.from_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: Summary and kill-criteria verdict
+        run: |
+          OUT=frontier_realistic_rep${{ inputs.rep }}.json
+          python3 pipeline/benchmark/frontier/realistic.py summarize res $OUT --previous docs/frontier_runs/frontier_heldout_reploo3c.json \
+            --set run ${{ github.run_id }} --set panels_from_run "${{ inputs.from_run || github.run_id }}" --set panel_haplotypes ${{ inputs.panel }} \
+            --set read_handling "8 shards per person, BBDuk k=31 recruitment, k-mers repeated > 10 times elsewhere in GRCh38 dropped" --set samples_input "${{ inputs.samples }}" --set pangenie_image "${{ needs.ho-pangenie.outputs.image }}" \
+            --set graph "22q11.2 (chr22:18.6-21.5 Mb) monolithic, pggb -p 98 -s 10000 -k 47, GRCh38 + panel haplotypes; max_missing 1"
+          echo "OUT=$OUT" >> $GITHUB_ENV
+      - name: Commit the run summary to the branch (docs/frontier_runs/)
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR=${GITHUB_REF#refs/heads/}
+          for i in 1 2 3 4 5; do
+            git fetch -q origin $BR && git reset -q --hard FETCH_HEAD && mkdir -p docs/frontier_runs && cp $OUT docs/frontier_runs/
+            git add docs/frontier_runs/$OUT
+            git diff --cached --quiet || git commit -q -m "Frontier realistic run summary: $OUT (run ${{ github.run_id }})"
+            git push -q origin HEAD:$BR && break; sleep $((i * 10))
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "frontier-realistic-rep${{ inputs.rep }}", path: "frontier_realistic_*.json", retention-days: 90 }
