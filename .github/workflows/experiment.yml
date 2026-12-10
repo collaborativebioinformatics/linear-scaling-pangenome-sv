@@ -724,7 +724,7 @@ jobs:
       - name: Free disk, samtools (Ubuntu package), the NYGC GRCh38 reference the CRAMs were written against
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q samtools && samtools --version | head -2
+          bash pipeline/benchmark/apt_install.sh samtools && samtools --version | head -2 || exit 1
           mkdir -p $W/nygc $W/reads && cd $W/nygc
           B=https://1000genomes.s3.amazonaws.com/technical/reference/GRCh38_reference_genome
           for f in GRCh38_full_analysis_set_plus_decoy_hla.fa GRCh38_full_analysis_set_plus_decoy_hla.fa.fai; do
@@ -938,7 +938,7 @@ jobs:
       - name: Free disk, samtools, PanGenie image
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q samtools && python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
+          bash pipeline/benchmark/apt_install.sh samtools && python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam || exit 1
           docker pull -q "$IMG"
       - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
       - uses: actions/download-artifact@v4
@@ -991,7 +991,7 @@ jobs:
       - name: Free disk, samtools, jellyfish (Ubuntu packages)
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q samtools jellyfish && jellyfish --version
+          bash pipeline/benchmark/apt_install.sh samtools jellyfish && jellyfish --version || exit 1
           python3 -m venv /home/runner/venv && /home/runner/venv/bin/pip install -q pysam
       - run: bash pipeline/benchmark/tier4/fetch_ref.sh chr22 && bash pipeline/benchmark/frontier/realistic_genome.sh
       - uses: actions/download-artifact@v4
@@ -1036,7 +1036,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update -q && sudo apt-get install -y -q samtools bbmap pv && samtools --version | head -1
+          bash pipeline/benchmark/apt_install.sh samtools bbmap pv && samtools --version | head -1 || exit 1
       - uses: actions/download-artifact@v4
         with: { name: re-kmers, path: /home/runner/work4 }
       - name: NYGC GRCh38 reference the CRAMs were written against
